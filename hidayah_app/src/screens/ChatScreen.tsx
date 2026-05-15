@@ -389,7 +389,7 @@ function TypingIndicator() {
 }
 
 export default function ChatScreen({ route, navigation }: any) {
-  const { mood = 'general', sessionId: initialSession } = route.params || {};
+  const { mood = 'general', sessionId: initialSession, initialStory } = route.params || {};
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -404,29 +404,35 @@ export default function ChatScreen({ route, navigation }: any) {
   const scrollAreaHeight = windowHeight - HEADER_H - CHIP_H - INPUT_H;
 
   useEffect(() => {
-    // Send initial greeting
     if (messages.length === 0) {
-      const moodEmoji: Record<string, string> = {
-        stressed: '😰', confused: '🤔', sad: '😔', okay: '😊',
-        anxious: '😟', grateful: '🤲', motivated: '💪', lonely: '🤍',
-        lost: '🔍', sinful: '🙏', worried: '😥', depressed: '💙',
-      };
-      const greetMoods: Record<string, string> = {
-        stressed: "I understand you're feeling stressed. Let's take this step by step. Allah is with you.",
-        confused: "Feeling confused can be overwhelming. Let's find some clarity together through Allah's guidance.",
-        sad: "Your sadness is valid. Allah sees every tear. Let's find comfort in His words.",
-        okay: "Alhamdulillah for feeling okay! Let's strengthen that peace with some beautiful guidance.",
-        anxious: "Anxiety can feel very heavy. You are not alone. Let's work through this together.",
-        grateful: "MashaAllah, gratitude opens doors of blessing. Let's deepen that connection.",
-        general: "I'm here for you. Share what's on your heart, and let's find guidance together.",
-      };
-      const welcomeText = greetMoods[mood] || greetMoods['general'];
-      setMessages([{
-        id: Date.now().toString(),
-        role: 'ai',
-        text: `Assalamu Alaikum 🌿\n\n${welcomeText}\n\nHow are you feeling? Tell me what's on your heart.`,
-        timestamp: new Date(),
-      }]);
+      if (initialStory) {
+        // Opened from Library — show the story immediately as the first message
+        setMessages([{
+          id: Date.now().toString(),
+          role: 'ai',
+          text: `Here is the story of ${initialStory.title} — one of the most powerful examples in Islamic history. Let it speak to your heart. 🌟`,
+          timestamp: new Date(),
+          supplementary: { story: initialStory },
+        }]);
+        setStage(3); // skip past the structured stages
+      } else {
+        const greetMoods: Record<string, string> = {
+          stressed: "I understand you're feeling stressed. Let's take this step by step. Allah is with you.",
+          confused: "Feeling confused can be overwhelming. Let's find some clarity together through Allah's guidance.",
+          sad: "Your sadness is valid. Allah sees every tear. Let's find comfort in His words.",
+          okay: "Alhamdulillah for feeling okay! Let's strengthen that peace with some beautiful guidance.",
+          anxious: "Anxiety can feel very heavy. You are not alone. Let's work through this together.",
+          grateful: "MashaAllah, gratitude opens doors of blessing. Let's deepen that connection.",
+          general: "I'm here for you. Share what's on your heart, and let's find guidance together.",
+        };
+        const welcomeText = greetMoods[mood] || greetMoods['general'];
+        setMessages([{
+          id: Date.now().toString(),
+          role: 'ai',
+          text: `Assalamu Alaikum 🌿\n\n${welcomeText}\n\nHow are you feeling? Tell me what's on your heart.`,
+          timestamp: new Date(),
+        }]);
+      }
     }
   }, []);
 
