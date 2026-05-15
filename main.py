@@ -1259,6 +1259,7 @@ class ChatRequest(BaseModel):
     message: str
     session_id: Optional[str] = None
     mood: Optional[str] = None
+    start_stage: Optional[int] = None
 
 
 SYSTEM_PROMPT = """You are Hidayah AI — a compassionate Islamic companion and spiritual guide. You speak like a caring mentor who deeply understands both Islamic wisdom and human emotions.
@@ -1508,7 +1509,7 @@ async def chat(req: ChatRequest):
     # Initialize or retrieve session
     session_id = req.session_id or str(uuid.uuid4())
     if session_id not in SESSIONS:
-        SESSIONS[session_id] = {"stage": 1, "mood": req.mood or "general", "history": []}
+        SESSIONS[session_id] = {"stage": req.start_stage or 1, "mood": req.mood or "general", "history": []}
 
     session = SESSIONS[session_id]
     stage = session["stage"]
