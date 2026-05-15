@@ -75,8 +75,20 @@ function HadithCard({ hadith }: { hadith: any }) {
   );
 }
 
-function StoryCard({ story }: { story: any }) {
+function StoryCard({ story, onReadMore }: { story: any; onReadMore?: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [detailRequested, setDetailRequested] = useState(false);
+
+  function handleReadMore() {
+    if (onReadMore && !detailRequested) {
+      setDetailRequested(true);
+      setExpanded(true);
+      onReadMore();
+    } else {
+      setExpanded(!expanded);
+    }
+  }
+
   return (
     <View style={styles.supplementCard}>
       <View style={styles.supplementHeader}>
@@ -92,8 +104,10 @@ function StoryCard({ story }: { story: any }) {
           <Text style={styles.lessonText}>💡 {story.lesson}</Text>
         </View>
       )}
-      <TouchableOpacity onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.readMore}>{expanded ? 'Read less ↑' : 'Read more ↓'}</Text>
+      <TouchableOpacity onPress={handleReadMore}>
+        <Text style={styles.readMore}>
+          {expanded ? 'Read less ↑' : (onReadMore && !detailRequested ? 'Read more in detail ↓' : 'Read more ↓')}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -324,7 +338,10 @@ function MessageBubble({ message, onQuickReply }: { message: Message; onQuickRep
             {message.supplementary.hadith && <HadithCard hadith={message.supplementary.hadith} />}
             {message.supplementary.story && (
               <>
-                <StoryCard story={message.supplementary.story} />
+                <StoryCard
+                  story={message.supplementary.story}
+                  onReadMore={onQuickReply ? () => onQuickReply('Tell me this story in detail') : undefined}
+                />
                 <AudioCard label="Story Narration" duration="0:20" />
               </>
             )}
@@ -338,21 +355,6 @@ function MessageBubble({ message, onQuickReply }: { message: Message; onQuickRep
                 goal={message.supplementary.goal}
               />
             )}
-          </View>
-        )}
-
-        {/* Quick reply chips */}
-        {!isUser && message.quickReplies && message.quickReplies.length > 0 && onQuickReply && (
-          <View style={styles.quickReplies}>
-            {message.quickReplies.map((qr, i) => (
-              <TouchableOpacity
-                key={i}
-                style={styles.quickReplyChip}
-                onPress={() => onQuickReply(qr)}
-              >
-                <Text style={styles.quickReplyText}>{qr}</Text>
-              </TouchableOpacity>
-            ))}
           </View>
         )}
 
@@ -429,11 +431,6 @@ export default function ChatScreen({ route, navigation }: any) {
           text: `Here is the story of ${initialStory.title} — one of the most powerful examples in Islamic history. Let it speak to your heart. 🌟`,
           timestamp: new Date(),
           supplementary: { story: initialStory },
-          quickReplies: [
-            'Tell me this story in detail',
-            'What lessons can I apply today?',
-            'Share a related Quran verse',
-          ],
         }]);
         setStage(3); // skip past the structured stages
       } else {
