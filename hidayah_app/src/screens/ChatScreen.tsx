@@ -22,6 +22,9 @@ interface Message {
     story?: any;
     dua?: any;
     action_plan?: string[];
+    practices?: any[];
+    day_plan?: any;
+    goal?: any;
   };
   stage?: number;
 }
@@ -129,13 +132,30 @@ function DuaCard({ dua, actionPlan }: { dua: any; actionPlan?: string[] }) {
   );
 }
 
-function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafasy', duration = '0:15' }: { label?: string; reciter?: string; duration?: string }) {
+function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafasy', duration = '0:15', audioUrl }: { label?: string; reciter?: string; duration?: string; audioUrl?: string }) {
   const [playing, setPlaying] = useState(false);
   const anim = useRef(new Animated.Value(0)).current;
   const bars = [0.4, 0.7, 1.0, 0.6, 0.85, 0.5, 0.9, 0.45, 0.75, 0.55, 0.95, 0.65];
+  const audioRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (playing) {
+      if (Platform.OS === 'web' && audioUrl) {
+        if (!audioRef.current) {
+          audioRef.current = new (window as any).Audio(audioUrl);
+          audioRef.current.onended = () => setPlaying(false);
+        }
+        audioRef.current.play().catch(() => setPlaying(false));
+      }
       Animated.loop(
         Animated.sequence([
           Animated.timing(anim, { toValue: 1, duration: 600, useNativeDriver: true }),
@@ -143,6 +163,9 @@ function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafa
         ])
       ).start();
     } else {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
       anim.stopAnimation();
       anim.setValue(0);
     }
@@ -290,7 +313,11 @@ function MessageBubble({ message }: { message: Message }) {
             {message.supplementary.verse && (
               <>
                 <VerseCard verse={message.supplementary.verse} />
-                <AudioCard label="Verse Recitation" duration="0:15" />
+                <AudioCard
+                  label="Verse Recitation"
+                  duration="0:15"
+                  audioUrl={message.supplementary.verse.audio_url}
+                />
               </>
             )}
             {message.supplementary.hadith && <HadithCard hadith={message.supplementary.hadith} />}

@@ -1047,6 +1047,7 @@ def row_to_dict(row):
     d["tags"] = [t.strip() for t in d["tags"].split(",")] if d.get("tags") else []
     d["emotion_list"] = [e.strip() for e in d["emotion"].split(",")] if d.get("emotion") else []
     d["reference"] = f"Qur'an {d['surah_number']}:{d['ayah_number']}"
+    d["audio_url"] = verse_audio_url(d["surah_number"], d["ayah_number"])
     return d
 
 
@@ -1365,7 +1366,45 @@ def get_verse_for_mood(mood: str) -> Optional[dict]:
     key = normalize_mood(mood)
     pool = CURATED_VERSES.get(key) or CURATED_VERSES.get("default", [])
     if pool:
-        return random.choice(pool)
+        verse = dict(random.choice(pool))
+        if "audio_url" not in verse:
+            try:
+                ref = verse.get("reference", "")
+                parts = ref.replace("Qur'an ", "").split(":")
+                surah = int(parts[0])
+                ayah = int(parts[1].split("-")[0])
+                verse["audio_url"] = verse_audio_url(surah, ayah)
+            except Exception:
+                pass
+        return verse
+    return None
+
+
+SURAH_VERSE_COUNTS = [
+    7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,
+    112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,
+    59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,
+    52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,
+    21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6,
+]
+
+def verse_audio_url(surah: int, ayah: int) -> str:
+    seq = sum(SURAH_VERSE_COUNTS[:surah - 1]) + ayah
+    return f"https://cdn.islamic.network/quran/audio/128/ar.alafasy/{seq}.mp3"
+
+
+def detect_content_request(message: str) -> Optional[str]:
+    """Detect if a free-chat message is asking for specific Islamic content."""
+    msg = message.lower()
+    # Check specific types first before generic "quran/verse"
+    if any(w in msg for w in ["hadith", "sunnah", "prophet said", "narrat"]):
+        return "hadith"
+    if any(w in msg for w in ["story", "sahaba", "companion", "islamic story"]):
+        return "story"
+    if any(w in msg for w in ["dua", "supplication", "make dua"]):
+        return "dua"
+    if any(w in msg for w in ["verse", "quran", "ayah", "ayat", "surah", "recit"]):
+        return "verse"
     return None
 
 
@@ -1443,7 +1482,23 @@ def build_fallback_response(message: str, mood: str, stage: int, session: dict) 
         )
 
     else:
-        text = random.choice(CONTINUING_RESPONSES)
+        content_type = detect_content_request(message)
+        if content_type == "verse":
+            verse = get_verse_for_mood(detected)
+            if verse:
+                supplementary["verse"] = verse
+            text = "Here is a verse from the Qur'an that speaks to your situation. Reflect on it with an open heart. 📖"
+        elif content_type == "hadith":
+            supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
+            text = "The Prophet ﷺ left us words of timeless wisdom. This hadith speaks directly to moments like yours. 🌟"
+        elif content_type == "story":
+            supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
+            text = "Let me share a story of the companions — their lives were tested just as ours are, and their example lights our way. ✨"
+        elif content_type == "dua":
+            supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
+            text = "Here is a dua from the Sunnah for you. Read it slowly, with full presence of heart. 🤲"
+        else:
+            text = random.choice(CONTINUING_RESPONSES)
 
     return text, supplementary
 
@@ -1502,6 +1557,19 @@ async def chat(req: ChatRequest):
                 supplementary["practices"] = PRACTICES.get(key, PRACTICES["default"])
                 supplementary["day_plan"] = DAY_PLANS.get(key, DAY_PLANS["default"])
                 supplementary["goal"] = random.choice(GOALS.get(key, GOALS["default"]))
+            else:
+                key = normalize_mood(mood)
+                content_type = detect_content_request(req.message)
+                if content_type == "verse":
+                    verse = get_verse_for_mood(mood)
+                    if verse:
+                        supplementary["verse"] = verse
+                elif content_type == "hadith":
+                    supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
+                elif content_type == "story":
+                    supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
+                elif content_type == "dua":
+                    supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
 
         except Exception:
             ai_text = None  # Fall through to local fallback
