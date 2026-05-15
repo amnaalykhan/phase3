@@ -1483,23 +1483,49 @@ def build_fallback_response(message: str, mood: str, stage: int, session: dict) 
         )
 
     else:
-        content_type = detect_content_request(message)
-        if content_type == "verse":
+        # Check if this is a library story context injection
+        CONTEXT_MARKER = "[Context: We just read the story of "
+        if CONTEXT_MARKER in message:
+            try:
+                title = message.split(CONTEXT_MARKER)[1].split(".")[0].strip()
+                story_text = message.split('Story: "')[1].split('" Lesson:')[0] if 'Story: "' in message else ""
+                lesson_text = message.split('Lesson: "')[1].split('". The user')[0] if 'Lesson: "' in message else ""
+                user_q = message.split("The user is now asking:] ")[-1].strip() if "The user is now asking:" in message else ""
+            except Exception:
+                title, story_text, lesson_text, user_q = "this companion", "", "", message
+
+            text = (
+                f"Let's go deeper into the story of {title}. 🌟\n\n"
+                f"{story_text}\n\n"
+                f"━━━━━━━━━━━━━━━\n\n"
+                f"💡 The core lesson:\n{lesson_text}\n\n"
+                f"━━━━━━━━━━━━━━━\n\n"
+                f"What makes this so powerful is that {title.split('(')[0].strip()} was not a perfect person who never struggled — they were tested to their absolute limit. And yet they turned to Allah, not away from Him.\n\n"
+                f"That is the model: not to be free from pain, but to bring the pain to Allah.\n\n"
+                f"Is there a specific part of this story you'd like to explore more — the test they faced, the moment of turning, or what we can practically apply today? 💚"
+            )
+            # Add a relevant verse as extra support
             verse = get_verse_for_mood(detected)
             if verse:
                 supplementary["verse"] = verse
-            text = "Here is a verse from the Qur'an that speaks to your situation. Reflect on it with an open heart. 📖"
-        elif content_type == "hadith":
-            supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
-            text = "The Prophet ﷺ left us words of timeless wisdom. This hadith speaks directly to moments like yours. 🌟"
-        elif content_type == "story":
-            supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
-            text = "Let me share a story of the companions — their lives were tested just as ours are, and their example lights our way. ✨"
-        elif content_type == "dua":
-            supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
-            text = "Here is a dua from the Sunnah for you. Read it slowly, with full presence of heart. 🤲"
         else:
-            text = random.choice(CONTINUING_RESPONSES)
+            content_type = detect_content_request(message)
+            if content_type == "verse":
+                verse = get_verse_for_mood(detected)
+                if verse:
+                    supplementary["verse"] = verse
+                text = "Here is a verse from the Qur'an that speaks to your situation. Reflect on it with an open heart. 📖"
+            elif content_type == "hadith":
+                supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
+                text = "The Prophet ﷺ left us words of timeless wisdom. This hadith speaks directly to moments like yours. 🌟"
+            elif content_type == "story":
+                supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
+                text = "Let me share a story of the companions — their lives were tested just as ours are, and their example lights our way. ✨"
+            elif content_type == "dua":
+                supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
+                text = "Here is a dua from the Sunnah for you. Read it slowly, with full presence of heart. 🤲"
+            else:
+                text = random.choice(CONTINUING_RESPONSES)
 
     return text, supplementary
 
@@ -1560,17 +1586,19 @@ async def chat(req: ChatRequest):
                 supplementary["goal"] = random.choice(GOALS.get(key, GOALS["default"]))
             else:
                 key = normalize_mood(mood)
-                content_type = detect_content_request(req.message)
-                if content_type == "verse":
-                    verse = get_verse_for_mood(mood)
-                    if verse:
-                        supplementary["verse"] = verse
-                elif content_type == "hadith":
-                    supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
-                elif content_type == "story":
-                    supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
-                elif content_type == "dua":
-                    supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
+                # Don't trigger story detection for library context injections
+                if "[Context: We just read the story of" not in req.message:
+                    content_type = detect_content_request(req.message)
+                    if content_type == "verse":
+                        verse = get_verse_for_mood(mood)
+                        if verse:
+                            supplementary["verse"] = verse
+                    elif content_type == "hadith":
+                        supplementary["hadith"] = random.choice(HADITHS.get(key, HADITHS["default"]))
+                    elif content_type == "story":
+                        supplementary["story"] = random.choice(STORIES.get(key, STORIES["default"]))
+                    elif content_type == "dua":
+                        supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
 
         except Exception:
             ai_text = None  # Fall through to local fallback
