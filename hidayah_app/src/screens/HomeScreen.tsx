@@ -35,13 +35,31 @@ export default function HomeScreen({ navigation }: any) {
   const [recentChats, setRecentChats] = useState<any[]>([]);
   const [customInput, setCustomInput] = useState('');
   const [showInput, setShowInput] = useState(false);
+  const [streak, setStreak] = useState(0);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     loadVerse();
     loadRecentChats();
+    loadStreak();
     Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
   }, []);
+
+  async function loadStreak() {
+    try {
+      const data = await AsyncStorage.getItem('daily_streak');
+      const parsed = data ? JSON.parse(data) : { count: 0, lastDate: '' };
+      const today = new Date().toDateString();
+      if (parsed.lastDate !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        const newCount = parsed.lastDate === yesterday ? parsed.count + 1 : 1;
+        await AsyncStorage.setItem('daily_streak', JSON.stringify({ count: newCount, lastDate: today }));
+        setStreak(newCount);
+      } else {
+        setStreak(parsed.count);
+      }
+    } catch { setStreak(1); }
+  }
 
   async function loadVerse() {
     try {
@@ -96,6 +114,28 @@ export default function HomeScreen({ navigation }: any) {
                 <Text style={styles.checkinSub}>Your feelings matter. Let's talk. 🌿</Text>
               </View>
             </View>
+
+            {/* Streak banner */}
+            {streak > 0 && (
+              <View style={styles.streakBanner}>
+                <Text style={styles.streakFire}>🔥</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.streakTitle}>{streak} Day Streak</Text>
+                  <Text style={styles.streakSub}>You're building a beautiful habit. Keep going!</Text>
+                </View>
+                <View style={styles.streakDays}>
+                  {['S','M','T','W','T','F','S'].map((d, i) => {
+                    const today = new Date().getDay();
+                    const active = i <= today && i >= Math.max(0, today - streak + 1);
+                    return (
+                      <View key={i} style={[styles.streakDot, active && styles.streakDotActive]}>
+                        <Text style={[styles.streakDotText, active && styles.streakDotTextActive]}>{d}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
 
             {/* Emotion grid */}
             <View style={styles.emotionGrid}>
@@ -164,6 +204,41 @@ export default function HomeScreen({ navigation }: any) {
                 <Text style={styles.verseRef}>— {verse.reference}</Text>
               </TouchableOpacity>
             )}
+
+            {/* Smart Suggestions */}
+            {recentChats.length > 0 && (() => {
+              const lastMood = recentChats[0]?.mood || 'stressed';
+              const suggestions: Record<string, { icon: string; label: string; verse: string; ref: string }[]> = {
+                stressed:   [{ icon: '🌿', label: 'Feeling overwhelmed?', verse: 'Allah does not burden a soul beyond that it can bear.', ref: 'Qur\'an 2:286' }, { icon: '💧', label: 'Find calm', verse: 'In the remembrance of Allah do hearts find rest.', ref: 'Qur\'an 13:28' }],
+                sad:        [{ icon: '🤲', label: 'For a heavy heart', verse: 'Do not despair of the mercy of Allah.', ref: 'Qur\'an 39:53' }, { icon: '🌱', label: 'Ease is coming', verse: 'Indeed, with hardship will be ease.', ref: 'Qur\'an 94:5' }],
+                anxious:    [{ icon: '🛡️', label: 'When worry rises', verse: 'Allah is sufficient for us, and He is the best Disposer of affairs.', ref: 'Qur\'an 3:173' }, { icon: '🌿', label: 'Trust in Him', verse: 'Whoever relies upon Allah — He is sufficient for him.', ref: 'Qur\'an 65:3' }],
+                lonely:     [{ icon: '💚', label: 'You are never alone', verse: 'He is with you wherever you are.', ref: 'Qur\'an 57:4' }, { icon: '🤍', label: 'He hears you', verse: 'Indeed I am near — I respond to the caller when he calls.', ref: 'Qur\'an 2:186' }],
+                financial:  [{ icon: '🌟', label: 'Provision is coming', verse: 'He will provide for him from where he does not expect.', ref: 'Qur\'an 65:3' }, { icon: '💫', label: 'Trust His plan', verse: 'And your Lord is going to give you, and you will be satisfied.', ref: 'Qur\'an 93:5' }],
+                default:    [{ icon: '📖', label: 'Need motivation?', verse: 'Allah will not change a condition until they change themselves.', ref: 'Qur\'an 13:11' }, { icon: '🤲', label: 'Reflect & grow', verse: 'A short reflection for you.', ref: '' }],
+              };
+              const cards = suggestions[lastMood] || suggestions.default;
+              return (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>For You</Text>
+                  <Text style={styles.sectionSub}>Based on your recent chats</Text>
+                  {cards.map((s, i) => (
+                    <TouchableOpacity
+                      key={i}
+                      style={styles.suggestionCard}
+                      onPress={() => navigation.navigate('Chat', { mood: lastMood })}
+                    >
+                      <Text style={styles.suggestionIcon}>{s.icon}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.suggestionLabel}>{s.label}</Text>
+                        <Text style={styles.suggestionVerse} numberOfLines={2}>"{s.verse}"</Text>
+                        {!!s.ref && <Text style={styles.suggestionRef}>{s.ref}</Text>}
+                      </View>
+                      <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              );
+            })()}
 
             {/* Recent chats */}
             {recentChats.length > 0 && (
@@ -344,4 +419,51 @@ const styles = StyleSheet.create({
   },
   recentChatMood: { fontSize: 14, color: colors.textPrimary, textTransform: 'capitalize' },
   recentChatTime: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+
+  streakBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1C2E1C',
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#C9A84C44',
+    gap: spacing.sm,
+  },
+  streakFire: { fontSize: 28 },
+  streakTitle: { fontSize: 15, fontWeight: '700', color: colors.gold },
+  streakSub: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
+  streakDays: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  streakDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#0F2A1A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  streakDotActive: { backgroundColor: colors.gold, borderColor: colors.gold },
+  streakDotText: { fontSize: 8, color: colors.textMuted, fontWeight: '600' },
+  streakDotTextActive: { color: colors.bg },
+
+  sectionSub: { fontSize: 12, color: colors.textMuted, marginTop: -4, marginBottom: spacing.sm },
+
+  suggestionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.bgCard,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.sm,
+  },
+  suggestionIcon: { fontSize: 22 },
+  suggestionLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary, marginBottom: 2 },
+  suggestionVerse: { fontSize: 12, color: colors.textSecondary, fontStyle: 'italic', lineHeight: 18 },
+  suggestionRef: { fontSize: 11, color: colors.gold, marginTop: 2 },
 });

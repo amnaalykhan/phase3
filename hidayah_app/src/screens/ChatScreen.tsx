@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
-  Animated,
+  Animated, useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -129,6 +129,57 @@ function DuaCard({ dua, actionPlan }: { dua: any; actionPlan?: string[] }) {
   );
 }
 
+function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafasy', duration = '0:15' }: { label?: string; reciter?: string; duration?: string }) {
+  const [playing, setPlaying] = useState(false);
+  const anim = useRef(new Animated.Value(0)).current;
+  const bars = [0.4, 0.7, 1.0, 0.6, 0.85, 0.5, 0.9, 0.45, 0.75, 0.55, 0.95, 0.65];
+
+  useEffect(() => {
+    if (playing) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.timing(anim, { toValue: 0, duration: 600, useNativeDriver: true }),
+        ])
+      ).start();
+    } else {
+      anim.stopAnimation();
+      anim.setValue(0);
+    }
+  }, [playing]);
+
+  return (
+    <View style={styles.audioCard}>
+      <View style={styles.audioRow}>
+        <TouchableOpacity style={styles.audioPlayBtn} onPress={() => setPlaying(p => !p)}>
+          <Ionicons name={playing ? 'pause' : 'play'} size={18} color={colors.bg} />
+        </TouchableOpacity>
+        <View style={styles.audioWaveform}>
+          {bars.map((h, i) => (
+            <Animated.View
+              key={i}
+              style={[
+                styles.audioBar,
+                {
+                  height: playing ? undefined : h * 20,
+                  transform: playing ? [{ scaleY: anim.interpolate({ inputRange: [0, 1], outputRange: [h * 0.5, h] }) }] : [],
+                  opacity: playing ? 1 : 0.5 + h * 0.5,
+                },
+              ]}
+            />
+          ))}
+        </View>
+        <Text style={styles.audioDuration}>{duration}</Text>
+      </View>
+      <View style={styles.audioMeta}>
+        <Ionicons name="musical-notes" size={11} color={colors.gold} />
+        <Text style={styles.audioLabel}>{label}</Text>
+        <Text style={styles.audioReciter}>· {reciter}</Text>
+      </View>
+    </View>
+  );
+}
+
 function LifePlanCard({ practices, dayPlan, goal }: { practices?: any[]; dayPlan?: any; goal?: any }) {
   const [activeSlot, setActiveSlot] = useState<'morning' | 'afternoon' | 'evening' | 'night'>('morning');
   const slots = [
@@ -236,9 +287,19 @@ function MessageBubble({ message }: { message: Message }) {
         {/* Supplementary content cards */}
         {!isUser && message.supplementary && (
           <View style={styles.supplementary}>
-            {message.supplementary.verse && <VerseCard verse={message.supplementary.verse} />}
+            {message.supplementary.verse && (
+              <>
+                <VerseCard verse={message.supplementary.verse} />
+                <AudioCard label="Verse Recitation" duration="0:15" />
+              </>
+            )}
             {message.supplementary.hadith && <HadithCard hadith={message.supplementary.hadith} />}
-            {message.supplementary.story && <StoryCard story={message.supplementary.story} />}
+            {message.supplementary.story && (
+              <>
+                <StoryCard story={message.supplementary.story} />
+                <AudioCard label="Story Narration" duration="0:20" />
+              </>
+            )}
             {message.supplementary.dua && (
               <DuaCard dua={message.supplementary.dua} actionPlan={message.supplementary.action_plan} />
             )}
@@ -308,6 +369,12 @@ export default function ChatScreen({ route, navigation }: any) {
   const [sessionId, setSessionId] = useState<string | undefined>(initialSession);
   const [stage, setStage] = useState(1);
   const scrollRef = useRef<ScrollView>(null);
+  const { height: windowHeight } = useWindowDimensions();
+  // Explicit scroll area height for web — prevents flex chain collapse
+  const HEADER_H = 65;
+  const CHIP_H = mood !== 'general' ? 46 : 0;
+  const INPUT_H = 74;
+  const scrollAreaHeight = windowHeight - HEADER_H - CHIP_H - INPUT_H;
 
   useEffect(() => {
     // Send initial greeting
@@ -447,7 +514,7 @@ export default function ChatScreen({ route, navigation }: any) {
           {/* Messages */}
           <ScrollView
             ref={scrollRef}
-            style={styles.messages}
+            style={[styles.messages, Platform.OS === 'web' && { height: scrollAreaHeight, maxHeight: scrollAreaHeight }]}
             contentContainerStyle={{ paddingVertical: spacing.md, paddingHorizontal: spacing.sm, paddingBottom: 24 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -719,6 +786,36 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   sendButtonDisabled: { backgroundColor: colors.bgHighlight },
+
+  // Audio card
+  audioCard: {
+    backgroundColor: '#0C2416',
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#1A3A25',
+  },
+  audioRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  audioPlayBtn: {
+    width: 34, height: 34, borderRadius: 17,
+    backgroundColor: colors.gold,
+    alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
+  audioWaveform: {
+    flex: 1, flexDirection: 'row', alignItems: 'center',
+    gap: 3, height: 24,
+  },
+  audioBar: {
+    width: 3, borderRadius: 2,
+    backgroundColor: colors.gold,
+    minHeight: 4, maxHeight: 22,
+  },
+  audioDuration: { fontSize: 11, color: colors.textMuted, flexShrink: 0 },
+  audioMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  audioLabel: { fontSize: 11, color: colors.gold, fontWeight: '600' },
+  audioReciter: { fontSize: 11, color: colors.textMuted },
 
   // Goal card
   goalCard: {
