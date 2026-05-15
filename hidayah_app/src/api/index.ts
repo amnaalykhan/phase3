@@ -41,10 +41,10 @@ export const api = {
   getEmotions: () => request<any>('/emotions'),
 
   // AI Chat
-  chat: (message: string, sessionId?: string, mood?: string) =>
+  chat: (message: string, sessionId?: string, mood?: string, startStage?: number) =>
     request<any>('/chat', {
       method: 'POST',
-      body: JSON.stringify({ message, session_id: sessionId, mood }),
+      body: JSON.stringify({ message, session_id: sessionId, mood, start_stage: startStage }),
     }),
 
   // Stats

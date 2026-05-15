@@ -28,14 +28,46 @@ const HADITHS_LIBRARY = [
 ];
 
 const STORIES_LIBRARY = [
-  { title: 'Abdur-Rahman bin Awf (RA)', subtitle: 'From nothing to prosperity', tag: 'Rizq & Trust' },
-  { title: 'Prophet Yunus (AS)', subtitle: 'Light in the deepest darkness', tag: 'Hope' },
-  { title: 'Prophet Ayyub (AS)', subtitle: 'Patience beyond measure', tag: 'Patience' },
-  { title: 'Prophet Musa (AS)', subtitle: 'Fear turned into victory', tag: 'Courage' },
-  { title: 'Prophet Yusuf (AS)', subtitle: 'Alone but never abandoned', tag: 'Trust' },
-  { title: 'Umar ibn al-Khattab (RA)', subtitle: 'The greatest transformation', tag: 'Repentance' },
-  { title: 'Bilal ibn Rabah (RA)', subtitle: 'Unbreakable spirit', tag: 'Perseverance' },
-  { title: 'Abu Bakr As-Siddiq (RA)', subtitle: 'Clarity through complete trust', tag: 'Faith' },
+  {
+    title: 'Abdur-Rahman bin Awf (RA)', subtitle: 'From nothing to prosperity', tag: 'Rizq & Trust', mood: 'financial',
+    story: "Abdur-Rahman bin Awf (RA) arrived in Madinah after the Hijra with nothing — no money, no home, no business. The Ansar offered to split everything they owned with him. He refused and asked only to be shown the marketplace. Within weeks he had built a thriving business from scratch through honesty and trust in Allah. He became one of the wealthiest companions, yet always wept when he ate — fearing he had received his reward in this dunya. When he died, he left behind gold so heavy it was cut with axes to be distributed.",
+    lesson: "Rizq is written. Your job is to move, trust, and never compromise your character for wealth.",
+  },
+  {
+    title: 'Prophet Yunus (AS)', subtitle: 'Light in the deepest darkness', tag: 'Hope', mood: 'depressed',
+    story: "Prophet Yunus (AS) left his people in anger before Allah gave him permission to leave. He boarded a ship, was cast into the sea, and swallowed by a whale — alone in three layers of darkness: the night, the ocean, and the whale's belly. In that absolute isolation, he called out: 'La ilaha illa anta, subhanaka, inni kuntu mina dhalimeen.' Not because Allah couldn't hear him — but because the acknowledgment of his own mistake and Allah's glory was the key to his release. Allah responded immediately and the whale cast him onto shore.",
+    lesson: "No matter how deep the darkness, one sincere call to Allah can bring you back to the surface.",
+  },
+  {
+    title: 'Prophet Ayyub (AS)', subtitle: 'Patience beyond measure', tag: 'Patience', mood: 'stressed',
+    story: "Prophet Ayyub (AS) lost everything — his health, his wealth, his children — over many years of severe illness. His body deteriorated. His companions left him. Only his wife stayed, eventually working as a servant to care for him. He never complained to anyone but Allah. He said: 'Harm has touched me, and You are the Most Merciful.' He didn't ask 'why me.' He didn't compare his test to others. He simply turned to Allah — and Allah restored everything twofold and described him as 'an excellent servant, truly he turned to Us.'",
+    lesson: "The test is not the punishment. The patience through it is the rank.",
+  },
+  {
+    title: 'Prophet Musa (AS)', subtitle: 'Fear turned into victory', tag: 'Courage', mood: 'anxious',
+    story: "At the Red Sea, with Pharaoh's army closing in behind him and water ahead, the people said 'We are surely caught.' Musa (AS) said: 'No — my Lord is with me and He will guide me.' He had no plan. No boat. No miracle yet in hand. Just certainty that Allah does not abandon those He sends. The sea split. But the miracle only came AFTER the statement of trust — not before. Allah waited for the proclamation of faith, then responded.",
+    lesson: "Take the step toward the sea. The parting comes after your feet move.",
+  },
+  {
+    title: 'Prophet Yusuf (AS)', subtitle: 'Alone but never abandoned', tag: 'Trust', mood: 'lonely',
+    story: "Prophet Yusuf (AS) was thrown into a well by his brothers as a child. Sold into slavery. Falsely accused by a nobleman's wife. Imprisoned for years for a crime he didn't commit. At every stage he was alone, forgotten, betrayed by those closest to him. Yet at each low point, the Quran records: 'And Allah was with Yusuf.' He never lost his character — in the well, in the palace, in the prison. And every low point became the exact path that led him to the highest station.",
+    lesson: "Your lowest moments are not obstacles to Allah's plan — they ARE the plan.",
+  },
+  {
+    title: 'Umar ibn al-Khattab (RA)', subtitle: 'The greatest transformation', tag: 'Repentance', mood: 'sinful',
+    story: "Umar (RA) set out with a sword to kill the Prophet ﷺ. On the way, he was told his own sister had accepted Islam. He went to her home in rage, struck her, and saw her bleeding — yet holding the pages of Quran with a face that showed no hatred, only love. He asked to read what she held. The words of Surah Ta-Ha entered his heart and cracked it open. He went directly to the Prophet ﷺ and accepted Islam. The man who intended murder became the man whose Islam made the angels rejoice. The Prophet ﷺ had made dua for exactly this — his transformation.",
+    lesson: "No past is too dark for Allah's mercy. The door of tawbah is open until your last breath.",
+  },
+  {
+    title: 'Bilal ibn Rabah (RA)', subtitle: 'Unbreakable spirit', tag: 'Perseverance', mood: 'stressed',
+    story: "Bilal (RA) was an enslaved man tortured on the burning sands of Makkah by his master Umayyah ibn Khalaf. A boulder was placed on his chest in the midday heat to make him renounce Islam. His only words were 'Ahad. Ahad.' — One. One. He never broke. Abu Bakr (RA) bought his freedom. Years later, after the conquest of Makkah, the Prophet ﷺ asked Bilal to climb the Kaaba — the house of Allah — and give the first adhan over the city that once tortured him. The same voice they tried to silence called the whole world to prayer.",
+    lesson: "What they use to break you may become the very thing that elevates you.",
+  },
+  {
+    title: 'Abu Bakr As-Siddiq (RA)', subtitle: 'Clarity through complete trust', tag: 'Faith', mood: 'confused',
+    story: "During the Hijra, Abu Bakr (RA) and the Prophet ﷺ hid in the Cave of Thawr while Quraysh searchers stood at the cave's entrance. Abu Bakr whispered: 'If they look down, they will see us.' The Prophet ﷺ replied: 'What do you think of two, the third of whom is Allah?' Complete stillness. Complete trust. The searchers left without looking in. A spider had woven a web across the entrance, and a dove had nested — making the cave appear untouched. Abu Bakr wasn't told the plan in advance. He only needed to trust the One who had a plan.",
+    lesson: "When you can't see the way forward, you don't need the map — you need the Guide.",
+  },
 ];
 
 export default function LibraryScreen({ navigation }: any) {
@@ -197,7 +229,10 @@ export default function LibraryScreen({ navigation }: any) {
                 <TouchableOpacity
                   key={i}
                   style={styles.storyCard}
-                  onPress={() => navigation.navigate('Chat', { mood: s.tag.toLowerCase() })}
+                  onPress={() => navigation.navigate('Chat', {
+                    mood: s.mood || s.tag.toLowerCase(),
+                    initialStory: { title: s.title, story: s.story, lesson: s.lesson },
+                  })}
                 >
                   <View style={styles.storyIcon}>
                     <Text style={{ fontSize: 24 }}>🌟</Text>
