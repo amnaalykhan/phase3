@@ -464,10 +464,13 @@ export default function ChatScreen({ route, navigation }: any) {
     setIsLoading(true);
 
     try {
-      // If this is the first user message on a library-opened chat, tell the
-      // backend to start at stage 4 (free chat) so it doesn't restart from a verse
+      // If this is the first user message on a library-opened chat, inject the
+      // story context so the backend can give a specific, contextual reply
       const startStage = initialStory && !sessionId ? 4 : undefined;
-      const response = await api.chat(text, sessionId, mood, startStage);
+      const messageToSend = (initialStory && !sessionId)
+        ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
+        : text;
+      const response = await api.chat(messageToSend, sessionId, mood, startStage);
       setSessionId(response.session_id);
       setStage(response.stage);
 
