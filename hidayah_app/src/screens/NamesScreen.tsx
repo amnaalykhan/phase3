@@ -68,6 +68,25 @@ export default function NamesScreen({ navigation }: any) {
           data={filtered}
           keyExtractor={item => item.number.toString()}
           renderItem={renderItem}
+          ListHeaderComponent={
+            <View style={styles.benefitsCard}>
+              <Text style={styles.benefitsTitle}>🌿 The Reward of Knowing His Names</Text>
+              <Text style={styles.benefitsHadith}>
+                "Indeed, Allah has ninety-nine names — one hundred minus one.
+                Whoever enumerates (aḥsāhā) them shall enter Paradise."
+              </Text>
+              <Text style={styles.benefitsSource}>— Bukhari 2736 · Muslim 2677</Text>
+              <View style={styles.divider} />
+              <Text style={styles.benefitsLabel}>To "enumerate" (aḥṣā) means:</Text>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Memorise them</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Understand their meanings</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Call upon Allah by them in du'ā</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Live by them — let each name shape your character</Text></View>
+              <Text style={styles.benefitsQuran}>
+                "And to Allah belong the most beautiful names, so invoke Him by them." — Qur'an 7:180
+              </Text>
+            </View>
+          }
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         />
@@ -171,4 +190,17 @@ const styles = StyleSheet.create({
   },
   verseArabic: { fontSize: 16, color: colors.textArabic, textAlign: 'right', marginBottom: 6, lineHeight: 28 },
   verseRef: { fontSize: 12, color: colors.gold, fontWeight: '600' },
+  benefitsCard: {
+    backgroundColor: colors.bgCard, borderRadius: radius.lg,
+    padding: spacing.md, marginBottom: spacing.md,
+    borderWidth: 1, borderColor: colors.gold + '55',
+  },
+  benefitsTitle: { fontSize: 14, fontWeight: '700', color: colors.gold, marginBottom: 8 },
+  benefitsHadith: { fontSize: 13, color: colors.textPrimary, lineHeight: 20, fontStyle: 'italic' },
+  benefitsSource: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
+  benefitsLabel: { fontSize: 12, color: colors.gold, fontWeight: '700', marginBottom: 6 },
+  benefitItem: { flexDirection: 'row', gap: 6, marginBottom: 2 },
+  benefitDot: { color: colors.gold },
+  benefitText: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
+  benefitsQuran: { fontSize: 12, color: colors.textArabic, fontStyle: 'italic', marginTop: 10, lineHeight: 18 },
 });

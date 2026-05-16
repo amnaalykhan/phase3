@@ -109,3 +109,6 @@ export const NAMES_OF_ALLAH: Name[] = [
   { number: 98, arabic: 'الرَّشِيدُ', transliteration: 'Ar-Rashid', meaning: 'The Guide to the Right Path', reflection: 'He directs all affairs with perfect wisdom and leads to the right outcome. Trust His direction even when the path seems unclear.', verse: 'And my Lord is Guardian over all things.', verseRef: 'Qur\'an 11:57' },
   { number: 99, arabic: 'الصَّبُورُ', transliteration: 'As-Sabur', meaning: 'The Patient', reflection: 'He is patient with His servants despite their sins. His patience gives us time to return. Never mistake His patience for indifference.', verse: 'And Allah is with the patient.', verseRef: 'Qur\'an 2:153' },
 ];
+
+// Alias for screen imports
+export const NAMES = NAMES_OF_ALLAH;
