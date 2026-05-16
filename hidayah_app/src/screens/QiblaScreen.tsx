@@ -137,12 +137,13 @@ export default function QiblaScreen({ navigation }: any) {
                       right: p.r === 90 ? 4 : undefined,
                     }]}>{p.l}</Text>
                   ))}
-                  {/* Qibla needle */}
+                  {/* Qibla needle — Kaaba at the tip, gold shaft, thin dark tail */}
                   <Animated.View style={[styles.needleContainer, { transform: [{ rotate: spin }] }]}>
                     <View style={styles.needleUp}>
                       <Text style={styles.kaabaEmoji}>🕋</Text>
+                      <View style={[styles.arrowShaft, facingQibla && styles.arrowShaftOk]} />
                     </View>
-                    <View style={styles.needleDown} />
+                    <View style={styles.needleTail} />
                   </Animated.View>
                 </View>
               </View>
@@ -167,7 +168,7 @@ export default function QiblaScreen({ navigation }: any) {
               <Text style={styles.note}>
                 {Platform.OS === 'web'
                   ? '🧭 For an accurate reading on mobile, use the Hidayah app with compass sensor.'
-                  : 'Hold your device flat and rotate until the Kaaba points up.'}
+                  : 'Hold your phone flat and rotate yourself until the 🕋 points straight up (toward "N"). You are then facing Makkah.'}
               </Text>
             </>
           )}
@@ -203,10 +204,12 @@ const styles = StyleSheet.create({
   compassWrapper: { marginBottom: spacing.lg },
   compassOuter: { width: 240, height: 240, borderRadius: 120, borderWidth: 2, borderColor: '#C9A84C44', backgroundColor: '#0A1F12', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   cardinal: { position: 'absolute', fontSize: 14, color: colors.textMuted, fontWeight: '700' },
-  needleContainer: { width: 4, height: 180, alignItems: 'center', justifyContent: 'center' },
+  needleContainer: { width: 40, height: 220, alignItems: 'center', justifyContent: 'center' },
   needleUp: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
-  kaabaEmoji: { fontSize: 28, marginTop: -4 },
-  needleDown: { flex: 1, width: 4, backgroundColor: colors.border, borderRadius: 2 },
+  kaabaEmoji: { fontSize: 34, marginTop: -10 },
+  arrowShaft: { width: 6, flex: 1, backgroundColor: colors.gold, borderRadius: 3 },
+  arrowShaftOk: { backgroundColor: '#4AE87A' },
+  needleTail: { width: 3, flex: 0.45, backgroundColor: colors.border, borderRadius: 1.5, marginTop: 4 },
   infoCard: { width: '100%', backgroundColor: colors.bgCard, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.md, gap: 12 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   infoLabel: { fontSize: 13, color: colors.textMuted },
