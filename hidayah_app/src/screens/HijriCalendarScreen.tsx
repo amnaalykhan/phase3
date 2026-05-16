@@ -160,7 +160,18 @@ export default function HijriCalendarScreen({ navigation }: any) {
                     event && styles.cellTextEvent,
                     isToday && styles.cellTextToday,
                   ]}>{d}</Text>
-                  {event && <View style={[styles.dot, event.important && styles.dotImportant]} />}
+                  {event && (
+                    <Text
+                      style={[
+                        styles.cellEventLabel,
+                        event.important && styles.cellEventLabelImportant,
+                        isToday && styles.cellEventLabelToday,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {event.short}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               );
             })}
@@ -248,19 +259,23 @@ const styles = StyleSheet.create({
   weekdayText: { flex: 1, textAlign: 'center', fontSize: 10, color: colors.textMuted, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
   cell: {
-    width: `${100 / 7}%`, aspectRatio: 1,
-    alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.sm,
+    width: `${100 / 7}%`, minHeight: 56,
+    alignItems: 'center', justifyContent: 'flex-start',
+    borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 2,
   },
-  cellEmpty: { width: `${100 / 7}%`, aspectRatio: 1 },
+  cellEmpty: { width: `${100 / 7}%`, minHeight: 56 },
   cellEvent: { backgroundColor: colors.bgCard, borderWidth: 1, borderColor: colors.border },
   cellImportant: { borderColor: colors.gold + '88', backgroundColor: colors.gold + '15' },
   cellToday: { backgroundColor: colors.gold, borderColor: colors.gold },
-  cellText: { fontSize: 13, color: colors.textSecondary },
-  cellTextEvent: { color: colors.textPrimary, fontWeight: '600' },
+  cellText: { fontSize: 13, color: colors.textSecondary, fontWeight: '600' },
+  cellTextEvent: { color: colors.textPrimary, fontWeight: '700' },
   cellTextToday: { color: colors.bg, fontWeight: '700' },
-  dot: { position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.textMuted },
-  dotImportant: { backgroundColor: colors.gold },
+  cellEventLabel: {
+    fontSize: 9, color: colors.textSecondary, marginTop: 2,
+    textAlign: 'center', fontWeight: '600',
+  },
+  cellEventLabelImportant: { color: colors.gold },
+  cellEventLabelToday: { color: colors.bg },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.sm, marginTop: spacing.sm },
   eventCard: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
