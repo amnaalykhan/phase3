@@ -1,17 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, Modal, ScrollView,
+  TextInput, Modal, ScrollView, Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Speech from 'expo-speech';
 import { colors, spacing, radius } from '../theme';
 import { NAMES } from '../data/names';
 
 export default function NamesScreen({ navigation }: any) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<typeof NAMES[0] | null>(null);
+  const [playingNumber, setPlayingNumber] = useState<number | null>(null);
+
+  useEffect(() => () => { Speech.stop(); }, []);
+
+  async function speakName(name: typeof NAMES[0]) {
+    if (playingNumber === name.number) {
+      await Speech.stop();
+      setPlayingNumber(null);
+      return;
+    }
+    await Speech.stop();
+    setPlayingNumber(name.number);
+    // Speak the Arabic name first, then meaning — give iOS Arabic voice when available.
+    const handleDone = () => setPlayingNumber(null);
+    Speech.speak(name.arabic, {
+      language: 'ar',
+      rate: Platform.OS === 'web' ? 0.85 : 0.7,
+      pitch: 1.0,
+      onDone: () => {
+        Speech.speak(`${name.transliteration}. ${name.meaning}.`, {
+          language: 'en-US', rate: 0.95,
+          onDone: handleDone, onStopped: handleDone, onError: handleDone,
+        });
+      },
+      onStopped: handleDone,
+      onError: handleDone,
+    });
+  }
 
   const filtered = search
     ? NAMES.filter(n =>
@@ -21,19 +50,32 @@ export default function NamesScreen({ navigation }: any) {
       )
     : NAMES;
 
-  const renderItem = ({ item }: { item: typeof NAMES[0] }) => (
-    <TouchableOpacity style={styles.nameCard} onPress={() => setSelected(item)} activeOpacity={0.8}>
-      <View style={styles.numberBadge}>
-        <Text style={styles.numberText}>{item.number}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.arabic}>{item.arabic}</Text>
-        <Text style={styles.transliteration}>{item.transliteration}</Text>
-        <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-    </TouchableOpacity>
-  );
+  const renderItem = ({ item }: { item: typeof NAMES[0] }) => {
+    const isPlaying = playingNumber === item.number;
+    return (
+      <TouchableOpacity style={styles.nameCard} onPress={() => setSelected(item)} activeOpacity={0.8}>
+        <View style={styles.numberBadge}>
+          <Text style={styles.numberText}>{item.number}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.arabic}>{item.arabic}</Text>
+          <Text style={styles.transliteration}>{item.transliteration}</Text>
+          <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
+        </View>
+        <TouchableOpacity
+          onPress={(e) => { e.stopPropagation?.(); speakName(item); }}
+          style={styles.playBtn}
+          hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+        >
+          <Ionicons
+            name={isPlaying ? 'pause-circle' : 'play-circle'}
+            size={26}
+            color={isPlaying ? colors.gold : colors.textSecondary}
+          />
+        </TouchableOpacity>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
@@ -109,6 +151,20 @@ export default function NamesScreen({ navigation }: any) {
                   <Text style={styles.modalArabic}>{selected.arabic}</Text>
                   <Text style={styles.modalTranslit}>{selected.transliteration}</Text>
                   <Text style={styles.modalMeaning}>{selected.meaning}</Text>
+
+                  <TouchableOpacity
+                    style={styles.modalPlayBtn}
+                    onPress={() => speakName(selected)}
+                  >
+                    <Ionicons
+                      name={playingNumber === selected.number ? 'pause-circle' : 'play-circle'}
+                      size={22}
+                      color={colors.gold}
+                    />
+                    <Text style={styles.modalPlayText}>
+                      {playingNumber === selected.number ? 'Stop' : 'Listen'}
+                    </Text>
+                  </TouchableOpacity>
 
                   <View style={styles.divider} />
 
@@ -203,4 +259,12 @@ const styles = StyleSheet.create({
   benefitDot: { color: colors.gold },
   benefitText: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
   benefitsQuran: { fontSize: 12, color: colors.textArabic, fontStyle: 'italic', marginTop: 10, lineHeight: 18 },
+  playBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  modalPlayBtn: {
+    alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: colors.gold + '22', borderWidth: 1, borderColor: colors.gold,
+    paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.full,
+    marginBottom: spacing.md,
+  },
+  modalPlayText: { fontSize: 13, color: colors.gold, fontWeight: '700' },
 });
