@@ -23,7 +23,6 @@ export default function QiblaScreen({ navigation }: any) {
   const [heading, setHeading] = useState(0);
   const [error, setError] = useState('');
   const [city, setCity] = useState('');
-  const rotateAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     getLocation();
@@ -44,18 +43,21 @@ export default function QiblaScreen({ navigation }: any) {
     return () => { sub?.remove?.(); };
   }, []);
 
-  const needleValueRef = useRef(0); // running angle so the needle takes the shortest path
+  // Rotate the whole compass dial opposite to the phone heading so N/E/S/W
+  // stay pointing at real-world directions (Muslim Pro / Athan style).
+  // Kaaba indicator is then placed at the static `qibla` angle on the dial.
+  const dialAnim = useRef(new Animated.Value(0)).current;
+  const dialValueRef = useRef(0);
   useEffect(() => {
-    if (qibla === null) return;
-    const target = (qibla - heading + 360) % 360;
-    const current = needleValueRef.current;
+    const target = (-heading + 360) % 360;
+    const current = dialValueRef.current;
     let delta = target - ((current % 360 + 360) % 360);
     if (delta > 180) delta -= 360;
     else if (delta < -180) delta += 360;
     const next = current + delta;
-    needleValueRef.current = next;
-    Animated.timing(rotateAnim, { toValue: next, duration: 250, useNativeDriver: true }).start();
-  }, [qibla, heading]);
+    dialValueRef.current = next;
+    Animated.timing(dialAnim, { toValue: next, duration: 250, useNativeDriver: true }).start();
+  }, [heading]);
 
   // Smallest angular difference between phone heading and qibla bearing.
   const offBy = qibla === null ? null : (() => {
@@ -76,7 +78,8 @@ export default function QiblaScreen({ navigation }: any) {
     }
   }
 
-  const spin = rotateAnim.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
+  const dialSpin = dialAnim.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
+  const COMPASS_RADIUS = 110; // matches compassOuter 240/2 minus border
 
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
@@ -125,26 +128,69 @@ export default function QiblaScreen({ navigation }: any) {
                 </View>
               )}
 
-              {/* Compass */}
+              {/* Compass — dial rotates with the world; Kaaba sits at its
+                  true bearing on the dial. When the Kaaba reaches the gold
+                  triangle at the top of the screen, you are facing Makkah. */}
               <View style={styles.compassWrapper}>
                 <View style={[styles.compassOuter, facingQibla && styles.compassOuterOk]}>
-                  {/* Cardinal points */}
-                  {[{ l: 'N', r: 0 }, { l: 'E', r: 90 }, { l: 'S', r: 180 }, { l: 'W', r: 270 }].map(p => (
-                    <Text key={p.l} style={[styles.cardinal, {
-                      top: p.r === 0 ? 4 : p.r === 180 ? undefined : '45%',
-                      bottom: p.r === 180 ? 4 : undefined,
-                      left: p.r === 270 ? 4 : p.r === 90 ? undefined : '46%',
-                      right: p.r === 90 ? 4 : undefined,
-                    }]}>{p.l}</Text>
-                  ))}
-                  {/* Qibla needle — Kaaba at the tip, gold shaft, thin dark tail */}
-                  <Animated.View style={[styles.needleContainer, { transform: [{ rotate: spin }] }]}>
-                    <View style={styles.needleUp}>
-                      <Text style={styles.kaabaEmoji}>🕋</Text>
-                      <View style={[styles.arrowShaft, facingQibla && styles.arrowShaftOk]} />
-                    </View>
-                    <View style={styles.needleTail} />
+                  {/* The rotating dial — cardinals, ticks, and the Kaaba indicator all live here */}
+                  <Animated.View style={[styles.dial, { transform: [{ rotate: dialSpin }] }]}>
+                    {/* Cardinal letters at fixed dial positions */}
+                    {[
+                      { l: 'N', angle: 0,   color: '#E85A5A' },
+                      { l: 'E', angle: 90,  color: colors.textSecondary },
+                      { l: 'S', angle: 180, color: colors.textSecondary },
+                      { l: 'W', angle: 270, color: colors.textSecondary },
+                    ].map(p => (
+                      <View
+                        key={p.l}
+                        style={[styles.cardinalSlot, {
+                          transform: [
+                            { rotate: `${p.angle}deg` },
+                            { translateY: -COMPASS_RADIUS + 14 },
+                          ],
+                        }]}
+                      >
+                        <Text style={[
+                          styles.cardinalText,
+                          { color: p.color, transform: [{ rotate: `${-p.angle}deg` }] },
+                        ]}>{p.l}</Text>
+                      </View>
+                    ))}
+
+                    {/* Tick marks every 30° */}
+                    {Array.from({ length: 12 }, (_, i) => i * 30).map(a => (
+                      <View
+                        key={`tick-${a}`}
+                        style={[styles.tick, {
+                          transform: [
+                            { rotate: `${a}deg` },
+                            { translateY: -COMPASS_RADIUS + 4 },
+                          ],
+                        }]}
+                      />
+                    ))}
+
+                    {/* Kaaba indicator at the Qibla bearing on the dial */}
+                    {qibla !== null && (
+                      <View
+                        style={[styles.kaabaSlot, {
+                          transform: [
+                            { rotate: `${qibla}deg` },
+                            { translateY: -COMPASS_RADIUS + 28 },
+                          ],
+                        }]}
+                      >
+                        <Text style={[styles.kaabaEmoji, { transform: [{ rotate: `${-qibla}deg` }] }]}>🕋</Text>
+                      </View>
+                    )}
                   </Animated.View>
+
+                  {/* Fixed gold triangle at the top — your current facing direction */}
+                  <View style={[styles.facingArrow, facingQibla && styles.facingArrowOk]} />
+
+                  {/* Center hub */}
+                  <View style={styles.centerHub} />
                 </View>
               </View>
 
@@ -168,7 +214,7 @@ export default function QiblaScreen({ navigation }: any) {
               <Text style={styles.note}>
                 {Platform.OS === 'web'
                   ? '🧭 For an accurate reading on mobile, use the Hidayah app with compass sensor.'
-                  : 'Hold your phone flat and rotate yourself until the 🕋 points straight up (toward "N"). You are then facing Makkah.'}
+                  : 'Hold your phone flat. The dial spins so N/E/S/W match real-world directions. Turn yourself until the 🕋 lines up with the gold arrow at the top — you are then facing Makkah.'}
               </Text>
             </>
           )}
@@ -202,14 +248,42 @@ const styles = StyleSheet.create({
   statusTextOk: { color: '#4AE87A' },
   compassOuterOk: { borderColor: '#4AE87A' },
   compassWrapper: { marginBottom: spacing.lg },
-  compassOuter: { width: 240, height: 240, borderRadius: 120, borderWidth: 2, borderColor: '#C9A84C44', backgroundColor: '#0A1F12', alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  cardinal: { position: 'absolute', fontSize: 14, color: colors.textMuted, fontWeight: '700' },
-  needleContainer: { width: 40, height: 220, alignItems: 'center', justifyContent: 'center' },
-  needleUp: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
-  kaabaEmoji: { fontSize: 34, marginTop: -10 },
-  arrowShaft: { width: 6, flex: 1, backgroundColor: colors.gold, borderRadius: 3 },
-  arrowShaftOk: { backgroundColor: '#4AE87A' },
-  needleTail: { width: 3, flex: 0.45, backgroundColor: colors.border, borderRadius: 1.5, marginTop: 4 },
+  compassOuter: {
+    width: 240, height: 240, borderRadius: 120,
+    borderWidth: 2, borderColor: '#C9A84C44',
+    backgroundColor: '#0A1F12',
+    alignItems: 'center', justifyContent: 'center', position: 'relative',
+  },
+  dial: {
+    width: 240, height: 240, borderRadius: 120,
+    alignItems: 'center', justifyContent: 'center', position: 'absolute',
+  },
+  cardinalSlot: {
+    position: 'absolute', width: 24, height: 24,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  cardinalText: { fontSize: 14, fontWeight: '700' },
+  tick: {
+    position: 'absolute', width: 2, height: 8,
+    backgroundColor: colors.border, borderRadius: 1,
+  },
+  kaabaSlot: {
+    position: 'absolute', width: 36, height: 36,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  kaabaEmoji: { fontSize: 28 },
+  facingArrow: {
+    position: 'absolute', top: -2,
+    width: 0, height: 0,
+    borderLeftWidth: 9, borderRightWidth: 9, borderTopWidth: 14,
+    borderLeftColor: 'transparent', borderRightColor: 'transparent',
+    borderTopColor: colors.gold,
+  },
+  facingArrowOk: { borderTopColor: '#4AE87A' },
+  centerHub: {
+    width: 12, height: 12, borderRadius: 6,
+    backgroundColor: colors.gold, position: 'absolute',
+  },
   infoCard: { width: '100%', backgroundColor: colors.bgCard, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.md, gap: 12 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   infoLabel: { fontSize: 13, color: colors.textMuted },
