@@ -87,7 +87,7 @@ export default function ProphetsScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+                <ScrollView showsVerticalScrollIndicator={false}>
                   <TouchableOpacity onPress={() => setSelected(null)} style={styles.closeRow}>
                     <Ionicons name="close" size={22} color={colors.textPrimary} />
                   </TouchableOpacity>

@@ -115,7 +115,7 @@ export default function DuasScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+                <ScrollView showsVerticalScrollIndicator={false}>
                   <View style={styles.modalTopRow}>
                     <Text style={styles.modalTitle}>{selected.title}</Text>
                     <View style={styles.modalTopActions}>

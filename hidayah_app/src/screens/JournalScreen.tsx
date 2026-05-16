@@ -148,7 +148,7 @@ export default function JournalScreen({ navigation }: any) {
             <View style={styles.modalOverlay}>
               <View style={styles.modalSheet}>
                 <View style={styles.modalHandle} />
-                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+                <ScrollView showsVerticalScrollIndicator={false}>
                   <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>New Entry</Text>
                     <TouchableOpacity onPress={() => setShowNew(false)}>
@@ -223,7 +223,7 @@ export default function JournalScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selectedEntry && (
-                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+                <ScrollView showsVerticalScrollIndicator={false}>
                   <View style={styles.modalHeader}>
                     <View>
                       <Text style={styles.modalTitle}>
