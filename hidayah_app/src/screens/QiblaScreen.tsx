@@ -3,19 +3,18 @@ import { View, Text, StyleSheet, Animated, Platform, TouchableOpacity } from 're
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Magnetometer } from 'expo-sensors';
+import * as Location from 'expo-location';
+import { Coordinates, Qibla as AdhanQibla } from 'adhan';
 import { colors, spacing, radius } from '../theme';
 import { resolveLocation } from '../utils/location';
 
 const MAKKAH = { lat: 21.4225, lng: 39.8262 };
 
+// Compute the Qibla bearing using the adhan library — the same library
+// we use for prayer times, so the result matches what Muslim Pro and
+// most mosques use. Returns degrees from true north (0 = N, 90 = E).
 function calcQiblaBearing(lat: number, lng: number): number {
-  const φ1 = (lat * Math.PI) / 180;
-  const φ2 = (MAKKAH.lat * Math.PI) / 180;
-  const Δλ = ((MAKKAH.lng - lng) * Math.PI) / 180;
-  const y = Math.sin(Δλ) * Math.cos(φ2);
-  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return AdhanQibla(new Coordinates(lat, lng));
 }
 
 export default function QiblaScreen({ navigation }: any) {
@@ -28,27 +27,42 @@ export default function QiblaScreen({ navigation }: any) {
 
   useEffect(() => {
     getLocation();
-    if (Platform.OS === 'web') return;
-    let sub: any;
+    if (Platform.OS === 'web') return; // no compass API in browsers (yet)
+    let sub: Location.LocationSubscription | undefined;
     (async () => {
-      const ok = await Magnetometer.isAvailableAsync().catch(() => false);
-      if (!ok) return;
-      Magnetometer.setUpdateInterval(120);
-      sub = Magnetometer.addListener(({ x, y }) => {
-        let angle = Math.atan2(y, x) * (180 / Math.PI);
-        if (angle < 0) angle += 360;
-        setHeading(angle);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      // watchHeadingAsync returns a calibrated compass heading from the
+      // OS. `trueHeading` is corrected for magnetic declination, which
+      // is exactly what we need to compare with our true-north Qibla
+      // bearing. magHeading is the fallback if declination isn't known.
+      sub = await Location.watchHeadingAsync(h => {
+        const compass = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+        if (typeof compass === 'number') setHeading(compass);
       });
     })();
     return () => { sub?.remove?.(); };
   }, []);
 
+  const needleValueRef = useRef(0); // running angle so the needle takes the shortest path
   useEffect(() => {
-    if (qibla !== null) {
-      const needle = (qibla - heading + 360) % 360;
-      Animated.timing(rotateAnim, { toValue: needle, duration: 300, useNativeDriver: true }).start();
-    }
+    if (qibla === null) return;
+    const target = (qibla - heading + 360) % 360;
+    const current = needleValueRef.current;
+    let delta = target - ((current % 360 + 360) % 360);
+    if (delta > 180) delta -= 360;
+    else if (delta < -180) delta += 360;
+    const next = current + delta;
+    needleValueRef.current = next;
+    Animated.timing(rotateAnim, { toValue: next, duration: 250, useNativeDriver: true }).start();
   }, [qibla, heading]);
+
+  // Smallest angular difference between phone heading and qibla bearing.
+  const offBy = qibla === null ? null : (() => {
+    const diff = ((qibla - heading + 360) % 360);
+    return Math.min(diff, 360 - diff);
+  })();
+  const facingQibla = offBy !== null && offBy <= 5;
 
   async function getLocation() {
     try {
@@ -95,9 +109,25 @@ export default function QiblaScreen({ navigation }: any) {
                 <Text style={styles.cityText}>📍 {city || 'Set location'} ›</Text>
               </TouchableOpacity>
 
+              {/* Facing-Qibla badge (native only — web has no compass) */}
+              {Platform.OS !== 'web' && (
+                <View style={[styles.statusBadge, facingQibla && styles.statusBadgeOk]}>
+                  <Ionicons
+                    name={facingQibla ? 'checkmark-circle' : 'compass-outline'}
+                    size={14}
+                    color={facingQibla ? '#4AE87A' : colors.textMuted}
+                  />
+                  <Text style={[styles.statusText, facingQibla && styles.statusTextOk]}>
+                    {facingQibla
+                      ? 'Facing Qibla — Allahu Akbar'
+                      : offBy !== null ? `${Math.round(offBy)}° to Qibla` : 'Rotate phone to find Qibla'}
+                  </Text>
+                </View>
+              )}
+
               {/* Compass */}
               <View style={styles.compassWrapper}>
-                <View style={styles.compassOuter}>
+                <View style={[styles.compassOuter, facingQibla && styles.compassOuterOk]}>
                   {/* Cardinal points */}
                   {[{ l: 'N', r: 0 }, { l: 'E', r: 90 }, { l: 'S', r: 180 }, { l: 'W', r: 270 }].map(p => (
                     <Text key={p.l} style={[styles.cardinal, {
@@ -159,7 +189,17 @@ const styles = StyleSheet.create({
   retryText: { color: colors.bg, fontWeight: '700' },
   loadingBox: { alignItems: 'center', gap: 12 },
   loadingText: { color: colors.textSecondary },
-  cityText: { fontSize: 13, color: colors.textSecondary, marginBottom: spacing.lg },
+  cityText: { fontSize: 13, color: colors.textSecondary, marginBottom: spacing.sm },
+  statusBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.full,
+    backgroundColor: colors.bgCard, borderWidth: 1, borderColor: colors.border,
+    marginBottom: spacing.lg,
+  },
+  statusBadgeOk: { backgroundColor: '#4AE87A22', borderColor: '#4AE87A' },
+  statusText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  statusTextOk: { color: '#4AE87A' },
+  compassOuterOk: { borderColor: '#4AE87A' },
   compassWrapper: { marginBottom: spacing.lg },
   compassOuter: { width: 240, height: 240, borderRadius: 120, borderWidth: 2, borderColor: '#C9A84C44', backgroundColor: '#0A1F12', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   cardinal: { position: 'absolute', fontSize: 14, color: colors.textMuted, fontWeight: '700' },
