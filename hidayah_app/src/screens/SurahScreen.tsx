@@ -37,7 +37,7 @@ export default function SurahScreen({ route, navigation }: any) {
   async function fetchVerses() {
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/surah/${surah.number}`);
+      const res = await fetch(`${BASE_URL}/surah/${surah.n}`);
       if (!res.ok) throw new Error('Failed to load');
       const data = await res.json();
       setVerses(data.verses || []);
@@ -56,7 +56,7 @@ export default function SurahScreen({ route, navigation }: any) {
   }
 
   async function toggleBookmark(verse: Verse) {
-    const key = `${surah.number}:${verse.ayah_number}`;
+    const key = `${surah.n}:${verse.ayah_number}`;
     const updated = new Set(bookmarks);
     if (updated.has(key)) {
       updated.delete(key);
@@ -69,7 +69,7 @@ export default function SurahScreen({ route, navigation }: any) {
         key,
         arabic: verse.arabic_text,
         translation: verse.english_translation,
-        reference: `${surah.name} ${surah.number}:${verse.ayah_number}`,
+        reference: `${surah.name} ${surah.n}:${verse.ayah_number}`,
         savedAt: Date.now(),
       });
       await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
@@ -80,7 +80,7 @@ export default function SurahScreen({ route, navigation }: any) {
 
   async function shareVerse(verse: Verse) {
     await Share.share({
-      message: `${verse.arabic_text}\n\n${verse.english_translation}\n\n— ${surah.name} ${surah.number}:${verse.ayah_number} | Hidayah App`,
+      message: `${verse.arabic_text}\n\n${verse.english_translation}\n\n— ${surah.name} ${surah.n}:${verse.ayah_number} | Hidayah`,
     });
   }
 
@@ -92,7 +92,7 @@ export default function SurahScreen({ route, navigation }: any) {
     : verses;
 
   const renderVerse = ({ item }: { item: Verse }) => {
-    const key = `${surah.number}:${item.ayah_number}`;
+    const key = `${surah.n}:${item.ayah_number}`;
     const isBookmarked = bookmarks.has(key);
     return (
       <View style={styles.verseCard}>
@@ -129,7 +129,7 @@ export default function SurahScreen({ route, navigation }: any) {
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.surahName}>{surah.name}</Text>
-            <Text style={styles.surahSub}>{surah.arabicName} · {surah.verses} verses</Text>
+            <Text style={styles.surahSub}>{surah.arabic} · {surah.verses} verses</Text>
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity onPress={() => setShowSearch(!showSearch)} style={styles.actionBtn}>
@@ -146,7 +146,7 @@ export default function SurahScreen({ route, navigation }: any) {
 
         {/* Surah info banner */}
         <View style={styles.infoBanner}>
-          <Text style={styles.infoText}>{surah.meaning} · {surah.revelationType}</Text>
+          <Text style={styles.infoText}>{surah.meaning} · {surah.revelation}</Text>
           <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
         </View>
 
