@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   TextInput, Modal, ScrollView, Platform,
@@ -6,40 +6,58 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Speech from 'expo-speech';
+import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 import { NAMES } from '../data/names';
+import { NAME_AUDIO_URLS } from '../data/namesAudio';
 
 export default function NamesScreen({ navigation }: any) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<typeof NAMES[0] | null>(null);
   const [playingNumber, setPlayingNumber] = useState<number | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
+  const webAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  useEffect(() => () => { Speech.stop(); }, []);
+  useEffect(() => () => { stopAudio(); }, []);
 
-  async function speakName(name: typeof NAMES[0]) {
-    if (playingNumber === name.number) {
-      await Speech.stop();
-      setPlayingNumber(null);
-      return;
-    }
-    await Speech.stop();
+  async function stopAudio() {
+    try {
+      if (webAudioRef.current) {
+        webAudioRef.current.pause();
+        webAudioRef.current = null;
+      }
+      if (soundRef.current) {
+        await soundRef.current.unloadAsync();
+        soundRef.current = null;
+      }
+    } catch {}
+    setPlayingNumber(null);
+  }
+
+  async function playName(name: typeof NAMES[0]) {
+    const url = NAME_AUDIO_URLS[name.number - 1];
+    if (!url) return;
+    if (playingNumber === name.number) { await stopAudio(); return; }
+    await stopAudio();
     setPlayingNumber(name.number);
-    // Speak the Arabic name first, then meaning — give iOS Arabic voice when available.
-    const handleDone = () => setPlayingNumber(null);
-    Speech.speak(name.arabic, {
-      language: 'ar',
-      rate: Platform.OS === 'web' ? 0.85 : 0.7,
-      pitch: 1.0,
-      onDone: () => {
-        Speech.speak(`${name.transliteration}. ${name.meaning}.`, {
-          language: 'en-US', rate: 0.95,
-          onDone: handleDone, onStopped: handleDone, onError: handleDone,
+    try {
+      if (Platform.OS === 'web') {
+        const audio = new window.Audio(url);
+        webAudioRef.current = audio;
+        audio.onended = () => setPlayingNumber(null);
+        audio.onerror = () => setPlayingNumber(null);
+        await audio.play();
+      } else {
+        const { sound } = await Audio.Sound.createAsync({ uri: url });
+        soundRef.current = sound;
+        sound.setOnPlaybackStatusUpdate((status: any) => {
+          if (status.didJustFinish) setPlayingNumber(null);
         });
-      },
-      onStopped: handleDone,
-      onError: handleDone,
-    });
+        await sound.playAsync();
+      }
+    } catch {
+      setPlayingNumber(null);
+    }
   }
 
   const filtered = search
@@ -63,7 +81,7 @@ export default function NamesScreen({ navigation }: any) {
           <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
         </View>
         <TouchableOpacity
-          onPress={(e) => { e.stopPropagation?.(); speakName(item); }}
+          onPress={(e) => { e.stopPropagation?.(); playName(item); }}
           style={styles.playBtn}
           hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
         >
@@ -154,7 +172,7 @@ export default function NamesScreen({ navigation }: any) {
 
                   <TouchableOpacity
                     style={styles.modalPlayBtn}
-                    onPress={() => speakName(selected)}
+                    onPress={() => playName(selected)}
                   >
                     <Ionicons
                       name={playingNumber === selected.number ? 'pause-circle' : 'play-circle'}
