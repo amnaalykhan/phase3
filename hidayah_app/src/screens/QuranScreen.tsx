@@ -1,0 +1,238 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, FlatList, ActivityIndicator } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, spacing, radius } from '../theme';
+import { api } from '../api';
+
+const SURAH_META = [
+  { n: 1, name: 'Al-Fatihah', arabic: 'الفاتحة', meaning: 'The Opening', verses: 7, revelation: 'Meccan' },
+  { n: 2, name: 'Al-Baqarah', arabic: 'البقرة', meaning: 'The Cow', verses: 286, revelation: 'Medinan' },
+  { n: 3, name: 'Ali \'Imran', arabic: 'آل عمران', meaning: 'Family of Imran', verses: 200, revelation: 'Medinan' },
+  { n: 4, name: 'An-Nisa', arabic: 'النساء', meaning: 'The Women', verses: 176, revelation: 'Medinan' },
+  { n: 5, name: 'Al-Ma\'idah', arabic: 'المائدة', meaning: 'The Table Spread', verses: 120, revelation: 'Medinan' },
+  { n: 6, name: 'Al-An\'am', arabic: 'الأنعام', meaning: 'The Cattle', verses: 165, revelation: 'Meccan' },
+  { n: 7, name: 'Al-A\'raf', arabic: 'الأعراف', meaning: 'The Heights', verses: 206, revelation: 'Meccan' },
+  { n: 8, name: 'Al-Anfal', arabic: 'الأنفال', meaning: 'The Spoils of War', verses: 75, revelation: 'Medinan' },
+  { n: 9, name: 'At-Tawbah', arabic: 'التوبة', meaning: 'The Repentance', verses: 129, revelation: 'Medinan' },
+  { n: 10, name: 'Yunus', arabic: 'يونس', meaning: 'Jonah', verses: 109, revelation: 'Meccan' },
+  { n: 11, name: 'Hud', arabic: 'هود', meaning: 'Hud', verses: 123, revelation: 'Meccan' },
+  { n: 12, name: 'Yusuf', arabic: 'يوسف', meaning: 'Joseph', verses: 111, revelation: 'Meccan' },
+  { n: 13, name: 'Ar-Ra\'d', arabic: 'الرعد', meaning: 'The Thunder', verses: 43, revelation: 'Medinan' },
+  { n: 14, name: 'Ibrahim', arabic: 'إبراهيم', meaning: 'Abraham', verses: 52, revelation: 'Meccan' },
+  { n: 15, name: 'Al-Hijr', arabic: 'الحجر', meaning: 'The Rocky Tract', verses: 99, revelation: 'Meccan' },
+  { n: 16, name: 'An-Nahl', arabic: 'النحل', meaning: 'The Bee', verses: 128, revelation: 'Meccan' },
+  { n: 17, name: 'Al-Isra', arabic: 'الإسراء', meaning: 'The Night Journey', verses: 111, revelation: 'Meccan' },
+  { n: 18, name: 'Al-Kahf', arabic: 'الكهف', meaning: 'The Cave', verses: 110, revelation: 'Meccan' },
+  { n: 19, name: 'Maryam', arabic: 'مريم', meaning: 'Mary', verses: 98, revelation: 'Meccan' },
+  { n: 20, name: 'Ta-Ha', arabic: 'طه', meaning: 'Ta-Ha', verses: 135, revelation: 'Meccan' },
+  { n: 21, name: 'Al-Anbiya', arabic: 'الأنبياء', meaning: 'The Prophets', verses: 112, revelation: 'Meccan' },
+  { n: 22, name: 'Al-Hajj', arabic: 'الحج', meaning: 'The Pilgrimage', verses: 78, revelation: 'Medinan' },
+  { n: 23, name: 'Al-Mu\'minun', arabic: 'المؤمنون', meaning: 'The Believers', verses: 118, revelation: 'Meccan' },
+  { n: 24, name: 'An-Nur', arabic: 'النور', meaning: 'The Light', verses: 64, revelation: 'Medinan' },
+  { n: 25, name: 'Al-Furqan', arabic: 'الفرقان', meaning: 'The Criterion', verses: 77, revelation: 'Meccan' },
+  { n: 26, name: 'Ash-Shu\'ara', arabic: 'الشعراء', meaning: 'The Poets', verses: 227, revelation: 'Meccan' },
+  { n: 27, name: 'An-Naml', arabic: 'النمل', meaning: 'The Ant', verses: 93, revelation: 'Meccan' },
+  { n: 28, name: 'Al-Qasas', arabic: 'القصص', meaning: 'The Stories', verses: 88, revelation: 'Meccan' },
+  { n: 29, name: 'Al-\'Ankabut', arabic: 'العنكبوت', meaning: 'The Spider', verses: 69, revelation: 'Meccan' },
+  { n: 30, name: 'Ar-Rum', arabic: 'الروم', meaning: 'The Romans', verses: 60, revelation: 'Meccan' },
+  { n: 31, name: 'Luqman', arabic: 'لقمان', meaning: 'Luqman', verses: 34, revelation: 'Meccan' },
+  { n: 32, name: 'As-Sajdah', arabic: 'السجدة', meaning: 'The Prostration', verses: 30, revelation: 'Meccan' },
+  { n: 33, name: 'Al-Ahzab', arabic: 'الأحزاب', meaning: 'The Combined Forces', verses: 73, revelation: 'Medinan' },
+  { n: 34, name: 'Saba', arabic: 'سبأ', meaning: 'Sheba', verses: 54, revelation: 'Meccan' },
+  { n: 35, name: 'Fatir', arabic: 'فاطر', meaning: 'Originator', verses: 45, revelation: 'Meccan' },
+  { n: 36, name: 'Ya-Sin', arabic: 'يس', meaning: 'Ya-Sin', verses: 83, revelation: 'Meccan' },
+  { n: 37, name: 'As-Saffat', arabic: 'الصافات', meaning: 'Those who set the Ranks', verses: 182, revelation: 'Meccan' },
+  { n: 38, name: 'Sad', arabic: 'ص', meaning: 'The Letter Sad', verses: 88, revelation: 'Meccan' },
+  { n: 39, name: 'Az-Zumar', arabic: 'الزمر', meaning: 'The Troops', verses: 75, revelation: 'Meccan' },
+  { n: 40, name: 'Ghafir', arabic: 'غافر', meaning: 'The Forgiver', verses: 85, revelation: 'Meccan' },
+  { n: 41, name: 'Fussilat', arabic: 'فصلت', meaning: 'Explained in Detail', verses: 54, revelation: 'Meccan' },
+  { n: 42, name: 'Ash-Shura', arabic: 'الشورى', meaning: 'The Consultation', verses: 53, revelation: 'Meccan' },
+  { n: 43, name: 'Az-Zukhruf', arabic: 'الزخرف', meaning: 'The Ornaments of Gold', verses: 89, revelation: 'Meccan' },
+  { n: 44, name: 'Ad-Dukhan', arabic: 'الدخان', meaning: 'The Smoke', verses: 59, revelation: 'Meccan' },
+  { n: 45, name: 'Al-Jathiyah', arabic: 'الجاثية', meaning: 'The Crouching', verses: 37, revelation: 'Meccan' },
+  { n: 46, name: 'Al-Ahqaf', arabic: 'الأحقاف', meaning: 'The Wind-Curved Sandhills', verses: 35, revelation: 'Meccan' },
+  { n: 47, name: 'Muhammad', arabic: 'محمد', meaning: 'Muhammad', verses: 38, revelation: 'Medinan' },
+  { n: 48, name: 'Al-Fath', arabic: 'الفتح', meaning: 'The Victory', verses: 29, revelation: 'Medinan' },
+  { n: 49, name: 'Al-Hujurat', arabic: 'الحجرات', meaning: 'The Rooms', verses: 18, revelation: 'Medinan' },
+  { n: 50, name: 'Qaf', arabic: 'ق', meaning: 'The Letter Qaf', verses: 45, revelation: 'Meccan' },
+  { n: 51, name: 'Adh-Dhariyat', arabic: 'الذاريات', meaning: 'The Winnowing Winds', verses: 60, revelation: 'Meccan' },
+  { n: 52, name: 'At-Tur', arabic: 'الطور', meaning: 'The Mount', verses: 49, revelation: 'Meccan' },
+  { n: 53, name: 'An-Najm', arabic: 'النجم', meaning: 'The Star', verses: 62, revelation: 'Meccan' },
+  { n: 54, name: 'Al-Qamar', arabic: 'القمر', meaning: 'The Moon', verses: 55, revelation: 'Meccan' },
+  { n: 55, name: 'Ar-Rahman', arabic: 'الرحمن', meaning: 'The Beneficent', verses: 78, revelation: 'Medinan' },
+  { n: 56, name: 'Al-Waqi\'ah', arabic: 'الواقعة', meaning: 'The Inevitable', verses: 96, revelation: 'Meccan' },
+  { n: 57, name: 'Al-Hadid', arabic: 'الحديد', meaning: 'The Iron', verses: 29, revelation: 'Medinan' },
+  { n: 58, name: 'Al-Mujadila', arabic: 'المجادلة', meaning: 'The Pleading Woman', verses: 22, revelation: 'Medinan' },
+  { n: 59, name: 'Al-Hashr', arabic: 'الحشر', meaning: 'The Exile', verses: 24, revelation: 'Medinan' },
+  { n: 60, name: 'Al-Mumtahanah', arabic: 'الممتحنة', meaning: 'She That is to be Examined', verses: 13, revelation: 'Medinan' },
+  { n: 61, name: 'As-Saf', arabic: 'الصف', meaning: 'The Ranks', verses: 14, revelation: 'Medinan' },
+  { n: 62, name: 'Al-Jumu\'ah', arabic: 'الجمعة', meaning: 'Friday', verses: 11, revelation: 'Medinan' },
+  { n: 63, name: 'Al-Munafiqun', arabic: 'المنافقون', meaning: 'The Hypocrites', verses: 11, revelation: 'Medinan' },
+  { n: 64, name: 'At-Taghabun', arabic: 'التغابن', meaning: 'The Mutual Disillusion', verses: 18, revelation: 'Medinan' },
+  { n: 65, name: 'At-Talaq', arabic: 'الطلاق', meaning: 'The Divorce', verses: 12, revelation: 'Medinan' },
+  { n: 66, name: 'At-Tahrim', arabic: 'التحريم', meaning: 'The Prohibition', verses: 12, revelation: 'Medinan' },
+  { n: 67, name: 'Al-Mulk', arabic: 'الملك', meaning: 'The Sovereignty', verses: 30, revelation: 'Meccan' },
+  { n: 68, name: 'Al-Qalam', arabic: 'القلم', meaning: 'The Pen', verses: 52, revelation: 'Meccan' },
+  { n: 69, name: 'Al-Haqqah', arabic: 'الحاقة', meaning: 'The Reality', verses: 52, revelation: 'Meccan' },
+  { n: 70, name: 'Al-Ma\'arij', arabic: 'المعارج', meaning: 'The Ascending Stairways', verses: 44, revelation: 'Meccan' },
+  { n: 71, name: 'Nuh', arabic: 'نوح', meaning: 'Noah', verses: 28, revelation: 'Meccan' },
+  { n: 72, name: 'Al-Jinn', arabic: 'الجن', meaning: 'The Jinn', verses: 28, revelation: 'Meccan' },
+  { n: 73, name: 'Al-Muzzammil', arabic: 'المزمل', meaning: 'The Enshrouded One', verses: 20, revelation: 'Meccan' },
+  { n: 74, name: 'Al-Muddaththir', arabic: 'المدثر', meaning: 'The Cloaked One', verses: 56, revelation: 'Meccan' },
+  { n: 75, name: 'Al-Qiyamah', arabic: 'القيامة', meaning: 'The Resurrection', verses: 40, revelation: 'Meccan' },
+  { n: 76, name: 'Al-Insan', arabic: 'الإنسان', meaning: 'The Human', verses: 31, revelation: 'Medinan' },
+  { n: 77, name: 'Al-Mursalat', arabic: 'المرسلات', meaning: 'The Emissaries', verses: 50, revelation: 'Meccan' },
+  { n: 78, name: 'An-Naba', arabic: 'النبأ', meaning: 'The Tidings', verses: 40, revelation: 'Meccan' },
+  { n: 79, name: 'An-Nazi\'at', arabic: 'النازعات', meaning: 'Those who drag forth', verses: 46, revelation: 'Meccan' },
+  { n: 80, name: '\'Abasa', arabic: 'عبس', meaning: 'He Frowned', verses: 42, revelation: 'Meccan' },
+  { n: 81, name: 'At-Takwir', arabic: 'التكوير', meaning: 'The Overthrowing', verses: 29, revelation: 'Meccan' },
+  { n: 82, name: 'Al-Infitar', arabic: 'الإنفطار', meaning: 'The Cleaving', verses: 19, revelation: 'Meccan' },
+  { n: 83, name: 'Al-Mutaffifin', arabic: 'المطففين', meaning: 'The Defrauding', verses: 36, revelation: 'Meccan' },
+  { n: 84, name: 'Al-Inshiqaq', arabic: 'الانشقاق', meaning: 'The Sundering', verses: 25, revelation: 'Meccan' },
+  { n: 85, name: 'Al-Buruj', arabic: 'البروج', meaning: 'The Mansions of the Stars', verses: 22, revelation: 'Meccan' },
+  { n: 86, name: 'At-Tariq', arabic: 'الطارق', meaning: 'The Morning Star', verses: 17, revelation: 'Meccan' },
+  { n: 87, name: 'Al-A\'la', arabic: 'الأعلى', meaning: 'The Most High', verses: 19, revelation: 'Meccan' },
+  { n: 88, name: 'Al-Ghashiyah', arabic: 'الغاشية', meaning: 'The Overwhelming', verses: 26, revelation: 'Meccan' },
+  { n: 89, name: 'Al-Fajr', arabic: 'الفجر', meaning: 'The Dawn', verses: 30, revelation: 'Meccan' },
+  { n: 90, name: 'Al-Balad', arabic: 'البلد', meaning: 'The City', verses: 20, revelation: 'Meccan' },
+  { n: 91, name: 'Ash-Shams', arabic: 'الشمس', meaning: 'The Sun', verses: 15, revelation: 'Meccan' },
+  { n: 92, name: 'Al-Layl', arabic: 'الليل', meaning: 'The Night', verses: 21, revelation: 'Meccan' },
+  { n: 93, name: 'Ad-Duha', arabic: 'الضحى', meaning: 'The Morning Hours', verses: 11, revelation: 'Meccan' },
+  { n: 94, name: 'Ash-Sharh', arabic: 'الشرح', meaning: 'The Relief', verses: 8, revelation: 'Meccan' },
+  { n: 95, name: 'At-Tin', arabic: 'التين', meaning: 'The Fig', verses: 8, revelation: 'Meccan' },
+  { n: 96, name: 'Al-\'Alaq', arabic: 'العلق', meaning: 'The Clot', verses: 19, revelation: 'Meccan' },
+  { n: 97, name: 'Al-Qadr', arabic: 'القدر', meaning: 'The Power', verses: 5, revelation: 'Meccan' },
+  { n: 98, name: 'Al-Bayyinah', arabic: 'البينة', meaning: 'The Clear Proof', verses: 8, revelation: 'Medinan' },
+  { n: 99, name: 'Az-Zalzalah', arabic: 'الزلزلة', meaning: 'The Earthquake', verses: 8, revelation: 'Medinan' },
+  { n: 100, name: 'Al-\'Adiyat', arabic: 'العاديات', meaning: 'The Courser', verses: 11, revelation: 'Meccan' },
+  { n: 101, name: 'Al-Qari\'ah', arabic: 'القارعة', meaning: 'The Calamity', verses: 11, revelation: 'Meccan' },
+  { n: 102, name: 'At-Takathur', arabic: 'التكاثر', meaning: 'The Rivalry in World Increase', verses: 8, revelation: 'Meccan' },
+  { n: 103, name: 'Al-\'Asr', arabic: 'العصر', meaning: 'The Declining Day', verses: 3, revelation: 'Meccan' },
+  { n: 104, name: 'Al-Humazah', arabic: 'الهمزة', meaning: 'The Traducer', verses: 9, revelation: 'Meccan' },
+  { n: 105, name: 'Al-Fil', arabic: 'الفيل', meaning: 'The Elephant', verses: 5, revelation: 'Meccan' },
+  { n: 106, name: 'Quraysh', arabic: 'قريش', meaning: 'Quraysh', verses: 4, revelation: 'Meccan' },
+  { n: 107, name: 'Al-Ma\'un', arabic: 'الماعون', meaning: 'The Small Kindnesses', verses: 7, revelation: 'Meccan' },
+  { n: 108, name: 'Al-Kawthar', arabic: 'الكوثر', meaning: 'The Abundance', verses: 3, revelation: 'Meccan' },
+  { n: 109, name: 'Al-Kafirun', arabic: 'الكافرون', meaning: 'The Disbelievers', verses: 6, revelation: 'Meccan' },
+  { n: 110, name: 'An-Nasr', arabic: 'النصر', meaning: 'The Divine Support', verses: 3, revelation: 'Medinan' },
+  { n: 111, name: 'Al-Masad', arabic: 'المسد', meaning: 'The Palm Fibre', verses: 5, revelation: 'Meccan' },
+  { n: 112, name: 'Al-Ikhlas', arabic: 'الإخلاص', meaning: 'The Sincerity', verses: 4, revelation: 'Meccan' },
+  { n: 113, name: 'Al-Falaq', arabic: 'الفلق', meaning: 'The Daybreak', verses: 5, revelation: 'Meccan' },
+  { n: 114, name: 'An-Nas', arabic: 'الناس', meaning: 'Mankind', verses: 6, revelation: 'Meccan' },
+];
+
+const TABS = ['All Surahs', 'Meccan', 'Medinan', 'Juz 30'];
+const JUZ30_SURAHS = [78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114];
+
+export default function QuranScreen({ navigation }: any) {
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState('All Surahs');
+
+  const filtered = SURAH_META.filter(s => {
+    const matchSearch = !search || s.name.toLowerCase().includes(search.toLowerCase()) || s.meaning.toLowerCase().includes(search.toLowerCase()) || s.n.toString().includes(search);
+    const matchTab = tab === 'All Surahs' || (tab === 'Meccan' && s.revelation === 'Meccan') || (tab === 'Medinan' && s.revelation === 'Medinan') || (tab === 'Juz 30' && JUZ30_SURAHS.includes(s.n));
+    return matchSearch && matchTab;
+  });
+
+  return (
+    <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
+      <SafeAreaView style={{ flex: 1 }}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Qur\'an</Text>
+          <Text style={styles.headerSub}>114 Surahs · 6,236 Verses</Text>
+        </View>
+
+        {/* Quick access */}
+        <View style={styles.quickRow}>
+          <TouchableOpacity style={styles.quickCard} onPress={() => navigation.navigate('Names')}>
+            <Text style={styles.quickIcon}>✨</Text>
+            <Text style={styles.quickLabel}>99 Names</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickCard} onPress={() => navigation.navigate('Prophets')}>
+            <Text style={styles.quickIcon}>🌟</Text>
+            <Text style={styles.quickLabel}>Prophets</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickCard} onPress={() => navigation.navigate('Duas')}>
+            <Text style={styles.quickIcon}>🤲</Text>
+            <Text style={styles.quickLabel}>Duas</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickCard} onPress={() => navigation.navigate('Seerah')}>
+            <Text style={styles.quickIcon}>📜</Text>
+            <Text style={styles.quickLabel}>Seerah</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Search */}
+        <View style={styles.searchRow}>
+          <Ionicons name="search" size={16} color={colors.textMuted} style={{ marginRight: 8 }} />
+          <TextInput style={styles.searchInput} placeholder="Search surah name or number..." placeholderTextColor={colors.textMuted} value={search} onChangeText={setSearch} />
+          {search ? <TouchableOpacity onPress={() => setSearch('')}><Ionicons name="close-circle" size={16} color={colors.textMuted} /></TouchableOpacity> : null}
+        </View>
+
+        {/* Tabs */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}>
+          {TABS.map(t => (
+            <TouchableOpacity key={t} style={[styles.tabChip, tab === t && styles.tabChipActive]} onPress={() => setTab(t)}>
+              <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>{t}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Surah list */}
+        <FlatList
+          data={filtered}
+          keyExtractor={s => s.n.toString()}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item: s }) => (
+            <TouchableOpacity style={styles.surahCard} onPress={() => navigation.navigate('Surah', { surah: s })}>
+              <View style={styles.surahNum}>
+                <Text style={styles.surahNumText}>{s.n}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.surahName}>{s.name}</Text>
+                <Text style={styles.surahMeaning}>{s.meaning} · {s.verses} verses</Text>
+              </View>
+              <View style={styles.surahRight}>
+                <Text style={styles.surahArabic}>{s.arabic}</Text>
+                <Text style={[styles.revBadge, s.revelation === 'Meccan' ? styles.meccan : styles.medinan]}>{s.revelation}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        />
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: spacing.md, paddingTop: spacing.md, marginBottom: spacing.sm },
+  headerTitle: { fontSize: 24, fontWeight: '700', color: colors.textPrimary },
+  headerSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  quickRow: { flexDirection: 'row', paddingHorizontal: spacing.md, gap: spacing.sm, marginBottom: spacing.sm },
+  quickCard: { flex: 1, backgroundColor: colors.bgCard, borderRadius: radius.md, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.border, gap: 4 },
+  quickIcon: { fontSize: 22 },
+  quickLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600' },
+  searchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgCard, borderRadius: radius.full, paddingHorizontal: spacing.md, marginHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm },
+  searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14, paddingVertical: 10 },
+  tabsScroll: { marginBottom: spacing.sm },
+  tabChip: { backgroundColor: colors.bgCard, borderRadius: radius.full, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border },
+  tabChipActive: { backgroundColor: '#1A3A25', borderColor: colors.gold },
+  tabText: { fontSize: 12, color: colors.textSecondary },
+  tabTextActive: { color: colors.gold, fontWeight: '600' },
+  list: { paddingHorizontal: spacing.md, paddingBottom: 24 },
+  surahCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgCard, borderRadius: radius.md, padding: spacing.sm, marginBottom: 6, borderWidth: 1, borderColor: colors.border, gap: spacing.sm },
+  surahNum: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1A3A25', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+  surahNumText: { fontSize: 12, color: colors.gold, fontWeight: '700' },
+  surahName: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+  surahMeaning: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  surahRight: { alignItems: 'flex-end', gap: 4 },
+  surahArabic: { fontSize: 16, color: colors.textArabic },
+  revBadge: { fontSize: 9, fontWeight: '600', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
+  meccan: { color: '#E8895A', backgroundColor: '#E8895A22' },
+  medinan: { color: '#5AE8C9', backgroundColor: '#5AE8C922' },
+});

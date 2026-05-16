@@ -3,30 +3,56 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { colors } from '../theme';
 
 import SplashScreen from '../screens/SplashScreen';
 import HomeScreen from '../screens/HomeScreen';
 import ChatScreen from '../screens/ChatScreen';
-import GuidanceScreen from '../screens/GuidanceScreen';
 import LibraryScreen from '../screens/LibraryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import MoodScreen from '../screens/MoodScreen';
 import VerseDetailScreen from '../screens/VerseDetailScreen';
+
+// New screens
+import QuranScreen from '../screens/QuranScreen';
+import SurahScreen from '../screens/SurahScreen';
+import PrayerScreen from '../screens/PrayerScreen';
+import QiblaScreen from '../screens/QiblaScreen';
+import TasbeehScreen from '../screens/TasbeehScreen';
+import FastingScreen from '../screens/FastingScreen';
+import NamesScreen from '../screens/NamesScreen';
+import ProphetsScreen from '../screens/ProphetsScreen';
+import CompanionsScreen from '../screens/CompanionsScreen';
+import DuasScreen from '../screens/DuasScreen';
+import SeerahScreen from '../screens/SeerahScreen';
+import HajjScreen from '../screens/HajjScreen';
+import JournalScreen from '../screens/JournalScreen';
+import BookmarksScreen from '../screens/BookmarksScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
   Main: undefined;
-  Chat: { mood?: string; sessionId?: string };
+  Chat: { mood?: string; sessionId?: string; initialStory?: any };
   VerseDetail: { verse: any };
+  Surah: { surah: any };
+  Qibla: undefined;
+  Tasbeeh: undefined;
+  Fasting: undefined;
+  Names: undefined;
+  Prophets: undefined;
+  Companions: undefined;
+  Duas: undefined;
+  Seerah: undefined;
+  Hajj: undefined;
+  Journal: undefined;
+  Bookmarks: undefined;
 };
 
 export type TabParamList = {
   Home: undefined;
-  Guidance: undefined;
+  Quran: undefined;
   Library: undefined;
-  Mood: undefined;
+  Prayer: undefined;
   Profile: undefined;
 };
 
@@ -49,29 +75,23 @@ function TabNavigator() {
         tabBarActiveTintColor: colors.gold,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 10, fontWeight: '500' },
-        tabBarIcon: ({ focused, color, size }) => {
+        tabBarIcon: ({ focused, color }) => {
           const icons: Record<string, [string, string]> = {
             Home: ['home', 'home-outline'],
-            Guidance: ['calendar', 'calendar-outline'],
-            Library: ['book', 'book-outline'],
-            Mood: ['heart', 'heart-outline'],
+            Quran: ['book', 'book-outline'],
+            Library: ['library', 'library-outline'],
+            Prayer: ['moon', 'moon-outline'],
             Profile: ['person', 'person-outline'],
           };
           const [filled, outline] = icons[route.name] || ['ellipse', 'ellipse-outline'];
-          return (
-            <Ionicons
-              name={(focused ? filled : outline) as any}
-              size={22}
-              color={color}
-            />
-          );
+          return <Ionicons name={(focused ? filled : outline) as any} size={22} color={color} />;
         },
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="Guidance" component={GuidanceScreen} options={{ tabBarLabel: 'Guidance' }} />
+      <Tab.Screen name="Quran" component={QuranScreen} options={{ tabBarLabel: 'Quran' }} />
       <Tab.Screen name="Library" component={LibraryScreen} options={{ tabBarLabel: 'Library' }} />
-      <Tab.Screen name="Mood" component={MoodScreen} options={{ tabBarLabel: 'Mood' }} />
+      <Tab.Screen name="Prayer" component={PrayerScreen} options={{ tabBarLabel: 'Prayer' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );
@@ -83,16 +103,20 @@ export default function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Main" component={TabNavigator} />
-        <Stack.Screen
-          name="Chat"
-          component={ChatScreen}
-          options={{ presentation: 'card', gestureEnabled: true }}
-        />
-        <Stack.Screen
-          name="VerseDetail"
-          component={VerseDetailScreen}
-          options={{ presentation: 'modal' }}
-        />
+        <Stack.Screen name="Chat" component={ChatScreen} options={{ presentation: 'card', gestureEnabled: true }} />
+        <Stack.Screen name="VerseDetail" component={VerseDetailScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="Surah" component={SurahScreen} />
+        <Stack.Screen name="Qibla" component={QiblaScreen} />
+        <Stack.Screen name="Tasbeeh" component={TasbeehScreen} />
+        <Stack.Screen name="Fasting" component={FastingScreen} />
+        <Stack.Screen name="Names" component={NamesScreen} />
+        <Stack.Screen name="Prophets" component={ProphetsScreen} />
+        <Stack.Screen name="Companions" component={CompanionsScreen} />
+        <Stack.Screen name="Duas" component={DuasScreen} />
+        <Stack.Screen name="Seerah" component={SeerahScreen} />
+        <Stack.Screen name="Hajj" component={HajjScreen} />
+        <Stack.Screen name="Journal" component={JournalScreen} />
+        <Stack.Screen name="Bookmarks" component={BookmarksScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

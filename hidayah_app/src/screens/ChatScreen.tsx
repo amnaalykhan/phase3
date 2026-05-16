@@ -16,6 +16,7 @@ interface Message {
   role: 'user' | 'ai';
   text: string;
   timestamp: Date;
+  quickReplies?: string[];
   supplementary?: {
     verse?: any;
     hadith?: any;
@@ -74,8 +75,20 @@ function HadithCard({ hadith }: { hadith: any }) {
   );
 }
 
-function StoryCard({ story }: { story: any }) {
+function StoryCard({ story, onReadMore }: { story: any; onReadMore?: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [detailRequested, setDetailRequested] = useState(false);
+
+  function handleReadMore() {
+    if (onReadMore && !detailRequested) {
+      setDetailRequested(true);
+      setExpanded(true);
+      onReadMore();
+    } else {
+      setExpanded(!expanded);
+    }
+  }
+
   return (
     <View style={styles.supplementCard}>
       <View style={styles.supplementHeader}>
@@ -91,8 +104,10 @@ function StoryCard({ story }: { story: any }) {
           <Text style={styles.lessonText}>💡 {story.lesson}</Text>
         </View>
       )}
-      <TouchableOpacity onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.readMore}>{expanded ? 'Read less ↑' : 'Read more ↓'}</Text>
+      <TouchableOpacity onPress={handleReadMore}>
+        <Text style={styles.readMore}>
+          {expanded ? 'Read less ↑' : (onReadMore && !detailRequested ? 'Read more in detail ↓' : 'Read more ↓')}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -279,7 +294,7 @@ function LifePlanCard({ practices, dayPlan, goal }: { practices?: any[]; dayPlan
   );
 }
 
-function MessageBubble({ message }: { message: Message }) {
+function MessageBubble({ message, onQuickReply }: { message: Message; onQuickReply?: (text: string) => void }) {
   const isUser = message.role === 'user';
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -323,7 +338,10 @@ function MessageBubble({ message }: { message: Message }) {
             {message.supplementary.hadith && <HadithCard hadith={message.supplementary.hadith} />}
             {message.supplementary.story && (
               <>
-                <StoryCard story={message.supplementary.story} />
+                <StoryCard
+                  story={message.supplementary.story}
+                  onReadMore={onQuickReply ? () => onQuickReply('Tell me this story in detail') : undefined}
+                />
                 <AudioCard label="Story Narration" duration="0:20" />
               </>
             )}
@@ -508,6 +526,50 @@ export default function ChatScreen({ route, navigation }: any) {
     }
   }, [inputText, isLoading, sessionId, mood]);
 
+  const sendQuickReply = useCallback((text: string) => {
+    setInputText(text);
+    // Clear quick replies from the message so chips disappear after tap
+    setMessages(prev => prev.map(m => m.quickReplies ? { ...m, quickReplies: [] } : m));
+    // Slight delay so state updates before sendMessage fires
+    setTimeout(() => {
+      setInputText('');
+      const userMsg: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        text,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, userMsg]);
+      setIsLoading(true);
+
+      const startStage = initialStory && !sessionId ? 4 : undefined;
+      const messageToSend = (initialStory && !sessionId)
+        ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
+        : text;
+
+      api.chat(messageToSend, sessionId, mood, startStage).then(response => {
+        setSessionId(response.session_id);
+        setStage(response.stage);
+        setMessages(prev => [...prev, {
+          id: (Date.now() + 1).toString(),
+          role: 'ai',
+          text: response.message,
+          timestamp: new Date(),
+          supplementary: response.supplementary,
+          stage: response.stage,
+        }]);
+        scrollToBottom(600);
+      }).catch(() => {
+        setMessages(prev => [...prev, {
+          id: (Date.now() + 2).toString(),
+          role: 'ai',
+          text: "I'm having trouble connecting right now. Please try again.",
+          timestamp: new Date(),
+        }]);
+      }).finally(() => setIsLoading(false));
+    }, 50);
+  }, [initialStory, sessionId, mood, scrollToBottom]);
+
   const stageBadge = ['', '📖 Qur\'an', '📜 Story', '🤲 Dua & Action', '💬 Continue', '💬 Continue'];
 
   return (
@@ -558,7 +620,7 @@ export default function ChatScreen({ route, navigation }: any) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {messages.map(msg => <MessageBubble key={msg.id} message={msg} />)}
+            {messages.map(msg => <MessageBubble key={msg.id} message={msg} onQuickReply={sendQuickReply} />)}
             {isLoading && <TypingIndicator />}
             <View style={{ height: 1 }} />
           </ScrollView>
@@ -627,6 +689,17 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
   },
   stageBadgeText: { fontSize: 10, color: colors.gold, fontWeight: '600' },
+
+  quickReplies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 2 },
+  quickReplyChip: {
+    backgroundColor: '#1A3A25',
+    borderRadius: radius.full,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  quickReplyText: { fontSize: 12, color: colors.gold, fontWeight: '600' },
 
   moodChipRow: { paddingHorizontal: spacing.md, paddingVertical: 6 },
   moodChip: {
