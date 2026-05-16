@@ -28,6 +28,8 @@ import SeerahScreen from '../screens/SeerahScreen';
 import HajjScreen from '../screens/HajjScreen';
 import JournalScreen from '../screens/JournalScreen';
 import BookmarksScreen from '../screens/BookmarksScreen';
+import HijriCalendarScreen from '../screens/HijriCalendarScreen';
+import LocationScreen from '../screens/LocationScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -46,6 +48,8 @@ export type RootStackParamList = {
   Hajj: undefined;
   Journal: undefined;
   Bookmarks: undefined;
+  HijriCalendar: undefined;
+  Location: undefined;
 };
 
 export type TabParamList = {
@@ -118,6 +122,8 @@ export default function AppNavigator() {
         <Stack.Screen name="Hajj" component={HajjScreen} />
         <Stack.Screen name="Journal" component={JournalScreen} />
         <Stack.Screen name="Bookmarks" component={BookmarksScreen} />
+        <Stack.Screen name="HijriCalendar" component={HijriCalendarScreen} />
+        <Stack.Screen name="Location" component={LocationScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

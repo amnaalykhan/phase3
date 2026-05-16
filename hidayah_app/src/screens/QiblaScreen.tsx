@@ -3,8 +3,9 @@ import { View, Text, StyleSheet, Animated, Platform, TouchableOpacity } from 're
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
+import { Magnetometer } from 'expo-sensors';
 import { colors, spacing, radius } from '../theme';
+import { resolveLocation } from '../utils/location';
 
 const MAKKAH = { lat: 21.4225, lng: 39.8262 };
 
@@ -27,6 +28,19 @@ export default function QiblaScreen({ navigation }: any) {
 
   useEffect(() => {
     getLocation();
+    if (Platform.OS === 'web') return;
+    let sub: any;
+    (async () => {
+      const ok = await Magnetometer.isAvailableAsync().catch(() => false);
+      if (!ok) return;
+      Magnetometer.setUpdateInterval(120);
+      sub = Magnetometer.addListener(({ x, y }) => {
+        let angle = Math.atan2(y, x) * (180 / Math.PI);
+        if (angle < 0) angle += 360;
+        setHeading(angle);
+      });
+    })();
+    return () => { sub?.remove?.(); };
   }, []);
 
   useEffect(() => {
@@ -38,16 +52,13 @@ export default function QiblaScreen({ navigation }: any) {
 
   async function getLocation() {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { setError('Location permission needed to find Qibla direction.'); return; }
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const { latitude, longitude } = loc.coords;
-      setLocation({ lat: latitude, lng: longitude });
-      setQibla(calcQiblaBearing(latitude, longitude));
-      const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
-      if (geo[0]) setCity(`${geo[0].city || geo[0].region || ''}, ${geo[0].country || ''}`);
+      setError('');
+      const loc = await resolveLocation();
+      setLocation({ lat: loc.latitude, lng: loc.longitude });
+      setQibla(calcQiblaBearing(loc.latitude, loc.longitude));
+      setCity([loc.city, loc.country].filter(Boolean).join(', '));
     } catch {
-      setError('Could not get your location. Please ensure location is enabled.');
+      setError('Set your location to find the Qibla direction.');
     }
   }
 
@@ -80,7 +91,9 @@ export default function QiblaScreen({ navigation }: any) {
             </View>
           ) : (
             <>
-              {city ? <Text style={styles.cityText}>📍 {city}</Text> : null}
+              <TouchableOpacity onPress={() => navigation.navigate('Location')}>
+                <Text style={styles.cityText}>📍 {city || 'Set location'} ›</Text>
+              </TouchableOpacity>
 
               {/* Compass */}
               <View style={styles.compassWrapper}>

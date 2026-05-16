@@ -3,9 +3,9 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch } from 're
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, spacing, radius } from '../theme';
+import { resolveLocation } from '../utils/location';
 
 // adhan prayer time calculation
 import { Coordinates, CalculationMethod, PrayerTimes, Qibla, SunnahTimes, Prayer } from 'adhan';
@@ -42,7 +42,12 @@ export default function PrayerScreen({ navigation }: any) {
     loadPrayerTimes();
     loadTracked();
     setHijriDate(getHijriDate());
-  }, []);
+    const unsub = navigation.addListener?.('focus', () => {
+      loadPrayerTimes();
+      loadTracked();
+    });
+    return unsub;
+  }, [navigation]);
 
   function getHijriDate(): string {
     try {
@@ -68,11 +73,9 @@ export default function PrayerScreen({ navigation }: any) {
   async function loadPrayerTimes() {
     try {
       setLoading(true);
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { setError('Location permission needed for prayer times.'); setLoading(false); return; }
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { latitude, longitude } = loc.coords;
-      const coords = new Coordinates(latitude, longitude);
+      setError('');
+      const loc = await resolveLocation();
+      const coords = new Coordinates(loc.latitude, loc.longitude);
       const params = CalculationMethod.MuslimWorldLeague();
       const times = new PrayerTimes(coords, today, params);
       setPrayerTimes({
@@ -83,10 +86,9 @@ export default function PrayerScreen({ navigation }: any) {
         Maghrib: times.maghrib,
         Isha: times.isha,
       });
-      const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
-      if (geo[0]) setCity(`${geo[0].city || geo[0].region || ''}`);
-    } catch (e) {
-      setError('Could not load prayer times. Please check location permissions.');
+      setCity(loc.city || '');
+    } catch {
+      setError('Set your location to get accurate prayer times.');
     } finally { setLoading(false); }
   }
 
@@ -107,10 +109,10 @@ export default function PrayerScreen({ navigation }: any) {
               <Text style={styles.dateText}>{today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
               {hijriDate ? <Text style={styles.hijriText}>{hijriDate}</Text> : null}
             </View>
-            <View style={styles.locationBadge}>
+            <TouchableOpacity style={styles.locationBadge} onPress={() => navigation.navigate('Location')}>
               <Ionicons name="location" size={12} color={colors.gold} />
-              <Text style={styles.locationText}>{city || 'Locating...'}</Text>
-            </View>
+              <Text style={styles.locationText}>{city || 'Set location'}</Text>
+            </TouchableOpacity>
           </View>
 
           {/* Prayer progress */}
@@ -175,10 +177,20 @@ export default function PrayerScreen({ navigation }: any) {
               <Text style={styles.toolIcon}>🧭</Text>
               <Text style={styles.toolLabel}>Qibla</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('HijriCalendar')}>
+              <Text style={styles.toolIcon}>📅</Text>
+              <Text style={styles.toolLabel}>Calendar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Location')}>
+              <Text style={styles.toolIcon}>📍</Text>
+              <Text style={styles.toolLabel}>Location</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Tasbeeh')}>
               <Text style={styles.toolIcon}>📿</Text>
               <Text style={styles.toolLabel}>Tasbeeh</Text>
             </TouchableOpacity>
+          </View>
+          <View style={[styles.toolsGrid, { marginTop: spacing.sm }]}>
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Fasting')}>
               <Text style={styles.toolIcon}>🌙</Text>
               <Text style={styles.toolLabel}>Fasting</Text>
@@ -186,6 +198,14 @@ export default function PrayerScreen({ navigation }: any) {
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Duas')}>
               <Text style={styles.toolIcon}>🤲</Text>
               <Text style={styles.toolLabel}>Duas</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Journal')}>
+              <Text style={styles.toolIcon}>📝</Text>
+              <Text style={styles.toolLabel}>Journal</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Bookmarks')}>
+              <Text style={styles.toolIcon}>🔖</Text>
+              <Text style={styles.toolLabel}>Bookmarks</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
