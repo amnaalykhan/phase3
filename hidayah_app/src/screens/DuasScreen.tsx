@@ -100,7 +100,7 @@ export default function DuasScreen({ navigation }: any) {
           ))}
         </ScrollView>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item.id}
           renderItem={renderItem}
@@ -115,7 +115,7 @@ export default function DuasScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <View style={styles.modalTopRow}>
                     <Text style={styles.modalTitle}>{selected.title}</Text>
                     <View style={styles.modalTopActions}>

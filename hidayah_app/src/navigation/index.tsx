@@ -62,6 +62,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 function TabNavigator() {
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ flex: 1, backgroundColor: '#0A1F12' }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
@@ -100,7 +101,7 @@ function TabNavigator() {
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { flex: 1, backgroundColor: '#0A1F12' } }}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Main" component={TabNavigator} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ presentation: 'card', gestureEnabled: true }} />

@@ -97,7 +97,7 @@ export default function JournalScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Today prompt */}
           {!todayEntry && (
             <TouchableOpacity style={styles.promptCard} onPress={() => setShowNew(true)}>
@@ -148,7 +148,7 @@ export default function JournalScreen({ navigation }: any) {
             <View style={styles.modalOverlay}>
               <View style={styles.modalSheet}>
                 <View style={styles.modalHandle} />
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>New Entry</Text>
                     <TouchableOpacity onPress={() => setShowNew(false)}>
@@ -223,7 +223,7 @@ export default function JournalScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selectedEntry && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <View style={styles.modalHeader}>
                     <View>
                       <Text style={styles.modalTitle}>

@@ -64,7 +64,7 @@ export default function NamesScreen({ navigation }: any) {
           ) : null}
         </View>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item.number.toString()}
           renderItem={renderItem}
@@ -97,7 +97,7 @@ export default function NamesScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <View style={styles.modalHeader}>
                     <View style={styles.modalNumberBadge}>
                       <Text style={styles.modalNumber}>{selected.number}</Text>

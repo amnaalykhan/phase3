@@ -91,7 +91,7 @@ export default function CompanionsScreen({ navigation }: any) {
           ))}
         </View>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item.id}
           renderItem={renderItem}
@@ -106,7 +106,7 @@ export default function CompanionsScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <TouchableOpacity onPress={() => setSelected(null)} style={styles.closeRow}>
                     <Ionicons name="close" size={22} color={colors.textPrimary} />
                   </TouchableOpacity>

@@ -182,7 +182,7 @@ export default function QuranScreen({ navigation }: any) {
         </ScrollView>
 
         {/* Surah list */}
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={s => s.n.toString()}
           contentContainerStyle={styles.list}

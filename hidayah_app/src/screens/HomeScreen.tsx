@@ -89,7 +89,7 @@ export default function HomeScreen({ navigation }: any) {
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818', '#0A1F12']} style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           <Animated.View style={{ opacity: fadeAnim }}>
             {/* Header */}
             <View style={styles.header}>

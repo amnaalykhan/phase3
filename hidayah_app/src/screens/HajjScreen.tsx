@@ -48,7 +48,7 @@ export default function HajjScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {steps.map((step, i) => (
             <TouchableOpacity
               key={step.id}
@@ -84,7 +84,7 @@ export default function HajjScreen({ navigation }: any) {
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
               {selected && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
                   <TouchableOpacity onPress={() => setSelected(null)} style={styles.closeRow}>
                     <Ionicons name="close" size={22} color={colors.textPrimary} />
                   </TouchableOpacity>

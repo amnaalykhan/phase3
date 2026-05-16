@@ -122,7 +122,7 @@ export default function LibraryScreen({ navigation }: any) {
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Library</Text>
