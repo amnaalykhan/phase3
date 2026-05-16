@@ -8,7 +8,8 @@ import { colors, spacing, radius } from '../theme';
 import { resolveLocation } from '../utils/location';
 
 // adhan prayer time calculation
-import { Coordinates, CalculationMethod, PrayerTimes, Qibla, SunnahTimes, Prayer } from 'adhan';
+import { Coordinates, PrayerTimes } from 'adhan';
+import { getPrayerSettings, buildParams, CALC_METHODS } from '../utils/prayerSettings';
 
 const PRAYERS = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
 const PRAYER_ICONS: Record<string, string> = {
@@ -36,6 +37,8 @@ export default function PrayerScreen({ navigation }: any) {
   const [error, setError] = useState('');
   const [trackedPrayers, setTrackedPrayers] = useState<Record<string, boolean>>({});
   const [hijriDate, setHijriDate] = useState('');
+  const [methodLabel, setMethodLabel] = useState('');
+  const [madhabLabel, setMadhabLabel] = useState('');
   const today = new Date();
 
   useEffect(() => {
@@ -75,8 +78,11 @@ export default function PrayerScreen({ navigation }: any) {
       setLoading(true);
       setError('');
       const loc = await resolveLocation();
+      const settings = await getPrayerSettings();
+      setMethodLabel(CALC_METHODS.find(m => m.key === settings.methodKey)?.label || '');
+      setMadhabLabel(settings.madhab);
       const coords = new Coordinates(loc.latitude, loc.longitude);
-      const params = CalculationMethod.MuslimWorldLeague();
+      const params = buildParams(settings);
       const times = new PrayerTimes(coords, today, params);
       setPrayerTimes({
         Fajr: times.fajr,
@@ -127,6 +133,17 @@ export default function PrayerScreen({ navigation }: any) {
             </View>
             <Text style={styles.progressSub}>{prayedCount} of 5 prayed today</Text>
           </View>
+
+          {/* Method banner */}
+          {(methodLabel || madhabLabel) && !loading && !error && (
+            <TouchableOpacity style={styles.methodBanner} onPress={() => navigation.navigate('PrayerSettings')}>
+              <Ionicons name="settings-outline" size={14} color={colors.gold} />
+              <Text style={styles.methodBannerText}>
+                {methodLabel} · {madhabLabel} madhab
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
 
           {/* Prayer times */}
           {loading ? (
@@ -207,6 +224,10 @@ export default function PrayerScreen({ navigation }: any) {
               <Text style={styles.toolIcon}>🔖</Text>
               <Text style={styles.toolLabel}>Bookmarks</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('PrayerSettings')}>
+              <Text style={styles.toolIcon}>⚙️</Text>
+              <Text style={styles.toolLabel}>Settings</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -220,6 +241,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: spacing.md, marginBottom: spacing.md },
   dateText: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   hijriText: { fontSize: 12, color: colors.gold, marginTop: 2 },
+  methodBanner: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: colors.bgCard, borderRadius: radius.full,
+    paddingHorizontal: 12, paddingVertical: 6,
+    borderWidth: 1, borderColor: colors.border,
+    marginBottom: spacing.sm, alignSelf: 'center',
+  },
+  methodBannerText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
   locationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bgCard, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
   locationText: { fontSize: 11, color: colors.textSecondary },
   progressCard: { backgroundColor: colors.bgCard, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
