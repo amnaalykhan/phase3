@@ -1,4 +1,10 @@
-const BASE_URL = 'http://localhost:8000';
+// In dev or web: defaults to localhost. For a real phone build, set
+// EXPO_PUBLIC_API_BASE in your environment or eas.json (e.g.
+// http://192.168.1.42:8000 while running the backend on your laptop,
+// or your deployed API URL).
+export const BASE_URL =
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_BASE) ||
+  'http://localhost:8000';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {

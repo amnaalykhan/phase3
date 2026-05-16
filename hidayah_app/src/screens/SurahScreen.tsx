@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 
-const BASE_URL = 'http://localhost:8000';
+import { BASE_URL } from '../api';
 
 interface Verse {
   ayah_number: number;

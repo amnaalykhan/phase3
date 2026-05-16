@@ -77,6 +77,68 @@ curl http://localhost:8000/stats
 curl "http://localhost:8000/verse/by-mood?mood=anxious"
 ```
 
+## Building for iOS / Android (test on phone)
+
+The app uses [EAS Build](https://docs.expo.dev/build/introduction/) — Expo's cloud build service. No Xcode / Android Studio required locally.
+
+### 1. One-time setup
+
+```bash
+cd hidayah_app
+npm install -g eas-cli           # if you don't have it
+eas login                        # sign in to your Expo account (free)
+eas init                         # links this project to your account
+```
+
+### 2. Point the app at your backend
+
+The bundled app reads `EXPO_PUBLIC_API_BASE` at build time. Pick one:
+
+- **Local backend** (laptop + phone on same Wi-Fi): use your laptop's LAN IP, e.g. `http://192.168.1.42:8000`.
+  - Find your IP: macOS `ipconfig getifaddr en0` · Linux `hostname -I` · Windows `ipconfig`.
+  - Start backend bound to all interfaces: `uvicorn main:app --reload --host 0.0.0.0 --port 8000`.
+- **Deployed backend**: use the public URL.
+
+Edit `hidayah_app/eas.json`, in the `preview` profile:
+
+```jsonc
+"env": { "EXPO_PUBLIC_API_BASE": "http://192.168.1.42:8000" }
+```
+
+### 3. Build the installable
+
+**Android APK** (no developer account needed — sideload onto any device):
+
+```bash
+eas build -p android --profile preview
+```
+
+When it finishes, EAS gives you a URL. Open it on your Android phone and tap *Install* (you may need to enable "Install unknown apps" for your browser).
+
+**iOS** — two options:
+
+- *No Apple Developer account* → install on the iOS Simulator only:
+  ```bash
+  eas build -p ios --profile preview-sim
+  ```
+  Then download the `.tar.gz`, extract, and drag the `.app` onto a running iOS Simulator window.
+- *With Apple Developer account ($99/yr)* → install on a real iPhone via TestFlight:
+  ```bash
+  eas build -p ios --profile preview
+  ```
+  EAS will prompt for your Apple credentials and provision a signing cert. After build, run `eas submit -p ios` to send to TestFlight.
+
+### 4. Faster iteration: Expo Go
+
+If you just want to scan a QR and try the app on your phone without a full build (UI works; native modules like background notifications won't):
+
+```bash
+cd hidayah_app
+npx expo start --tunnel          # tunnel makes it reachable across networks
+```
+
+Install the **Expo Go** app from the App Store / Play Store, then scan the QR.
+
 ## Conversation flow
 
 | Stage | Content |
