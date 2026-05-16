@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm,
   },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14 },
-  categoryScroll: { marginBottom: spacing.sm, maxHeight: 44 },
+  categoryScroll: { marginBottom: spacing.sm, maxHeight: 44, flexGrow: 0 },
   catChip: {
     backgroundColor: colors.bgCard, borderRadius: radius.full,
     paddingHorizontal: 12, paddingVertical: 6,

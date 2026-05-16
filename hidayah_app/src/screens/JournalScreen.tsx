@@ -157,7 +157,7 @@ export default function JournalScreen({ navigation }: any) {
                   </View>
 
                   <Text style={styles.fieldLabel}>How are you feeling?</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md, flexGrow: 0, maxHeight: 80 }}>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       {MOODS.map(m => (
                         <TouchableOpacity

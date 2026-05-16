@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  presetScroll: { marginBottom: spacing.md, marginTop: spacing.xs },
+  presetScroll: { marginBottom: spacing.md, marginTop: spacing.xs, flexGrow: 0, maxHeight: 40 },
   presetChip: { backgroundColor: colors.bgCard, borderRadius: radius.full, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: colors.border },
   presetChipText: { fontSize: 12, color: colors.textSecondary, fontWeight: '500' },
   arabicBox: { alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.lg },

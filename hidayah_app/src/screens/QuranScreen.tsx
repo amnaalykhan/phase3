@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   quickLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600' },
   searchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgCard, borderRadius: radius.full, paddingHorizontal: spacing.md, marginHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14, paddingVertical: 10 },
-  tabsScroll: { marginBottom: spacing.sm },
+  tabsScroll: { marginBottom: spacing.sm, flexGrow: 0, maxHeight: 36 },
   tabChip: { backgroundColor: colors.bgCard, borderRadius: radius.full, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border },
   tabChipActive: { backgroundColor: '#1A3A25', borderColor: colors.gold },
   tabText: { fontSize: 12, color: colors.textSecondary },
