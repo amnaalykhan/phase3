@@ -114,6 +114,14 @@ export default function HijriCalendarScreen({ navigation }: any) {
             </Text>
           </View>
 
+          <Text style={styles.legend}>
+            <Text style={styles.legendHijri}>Hijri</Text>
+            {'   ·   '}
+            <Text style={styles.legendGreg}>Gregorian</Text>
+            {'   ·   '}
+            <Text style={styles.legendEvent}>Event</Text>
+          </Text>
+
           {/* Month nav */}
           <View style={styles.monthNav}>
             <TouchableOpacity onPress={prevMonth} style={styles.navBtn}>
@@ -142,6 +150,9 @@ export default function HijriCalendarScreen({ navigation }: any) {
               const event = eventFor(month, d);
               const isToday =
                 d === todayHijri.day && month === todayHijri.month && year === todayHijri.year;
+              // Gregorian date for this Hijri day
+              const greg = new Date(monthStart.getTime() + (d - 1) * 86400000);
+              const gregDay = greg.getDate();
               return (
                 <TouchableOpacity
                   key={i}
@@ -156,10 +167,14 @@ export default function HijriCalendarScreen({ navigation }: any) {
                   activeOpacity={event ? 0.6 : 1}
                 >
                   <Text style={[
-                    styles.cellText,
-                    event && styles.cellTextEvent,
-                    isToday && styles.cellTextToday,
+                    styles.cellHijri,
+                    event && styles.cellHijriEvent,
+                    isToday && styles.cellHijriToday,
                   ]}>{d}</Text>
+                  <Text style={[
+                    styles.cellGreg,
+                    isToday && styles.cellGregToday,
+                  ]}>{gregDay}</Text>
                   {event && (
                     <Text
                       style={[
@@ -176,6 +191,13 @@ export default function HijriCalendarScreen({ navigation }: any) {
               );
             })}
           </View>
+
+          {/* Gregorian month context */}
+          <Text style={styles.gregContext}>
+            ≈ {monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            {' – '}
+            {new Date(monthStart.getTime() + (days - 1) * 86400000).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </Text>
 
           {/* Events list for this month */}
           {monthEvents.length > 0 && (
@@ -210,14 +232,23 @@ export default function HijriCalendarScreen({ navigation }: any) {
               <TouchableOpacity onPress={() => setSelectedEvent(null)} style={styles.closeBtn}>
                 <Ionicons name="close" size={20} color={colors.textPrimary} />
               </TouchableOpacity>
-              {selectedEvent && (
-                <>
-                  {selectedEvent.important && <Text style={styles.modalStar}>★</Text>}
-                  <Text style={styles.modalTitle}>{selectedEvent.title}</Text>
-                  <Text style={styles.modalDate}>{HIJRI_MONTHS[month - 1]} {selectedEvent.key.split('-')[1]}</Text>
-                  <Text style={styles.modalDesc}>{selectedEvent.description}</Text>
-                </>
-              )}
+              {selectedEvent && (() => {
+                const day = parseInt(selectedEvent.key.split('-')[1], 10);
+                const greg = new Date(monthStart.getTime() + (day - 1) * 86400000);
+                return (
+                  <>
+                    {selectedEvent.important && <Text style={styles.modalStar}>★</Text>}
+                    <Text style={styles.modalTitle}>{selectedEvent.title}</Text>
+                    <Text style={styles.modalDate}>
+                      {day} {HIJRI_MONTHS[month - 1]} {year} AH
+                    </Text>
+                    <Text style={styles.modalGreg}>
+                      {greg.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                    </Text>
+                    <Text style={styles.modalDesc}>{selectedEvent.description}</Text>
+                  </>
+                );
+              })()}
             </View>
           </View>
         </Modal>
@@ -259,23 +290,36 @@ const styles = StyleSheet.create({
   weekdayText: { flex: 1, textAlign: 'center', fontSize: 10, color: colors.textMuted, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
   cell: {
-    width: `${100 / 7}%`, minHeight: 56,
+    width: `${100 / 7}%`, minHeight: 64,
     alignItems: 'center', justifyContent: 'flex-start',
     borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 2,
   },
-  cellEmpty: { width: `${100 / 7}%`, minHeight: 56 },
+  cellEmpty: { width: `${100 / 7}%`, minHeight: 64 },
   cellEvent: { backgroundColor: colors.bgCard, borderWidth: 1, borderColor: colors.border },
   cellImportant: { borderColor: colors.gold + '88', backgroundColor: colors.gold + '15' },
   cellToday: { backgroundColor: colors.gold, borderColor: colors.gold },
-  cellText: { fontSize: 13, color: colors.textSecondary, fontWeight: '600' },
-  cellTextEvent: { color: colors.textPrimary, fontWeight: '700' },
-  cellTextToday: { color: colors.bg, fontWeight: '700' },
+  cellHijri: { fontSize: 15, color: colors.textPrimary, fontWeight: '700', lineHeight: 18 },
+  cellHijriEvent: { color: colors.textPrimary },
+  cellHijriToday: { color: colors.bg },
+  cellGreg: { fontSize: 9, color: colors.textMuted, marginTop: 1 },
+  cellGregToday: { color: colors.bg + 'AA' },
   cellEventLabel: {
     fontSize: 9, color: colors.textSecondary, marginTop: 2,
     textAlign: 'center', fontWeight: '600',
   },
   cellEventLabelImportant: { color: colors.gold },
   cellEventLabelToday: { color: colors.bg },
+  legend: {
+    textAlign: 'center', fontSize: 10, color: colors.textMuted,
+    marginBottom: spacing.sm,
+  },
+  legendHijri: { color: colors.textPrimary, fontWeight: '700' },
+  legendGreg: { color: colors.textMuted },
+  legendEvent: { color: colors.gold, fontWeight: '700' },
+  gregContext: {
+    textAlign: 'center', fontSize: 11, color: colors.textMuted,
+    fontStyle: 'italic', marginTop: 4, marginBottom: spacing.sm,
+  },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.sm, marginTop: spacing.sm },
   eventCard: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
@@ -303,6 +347,7 @@ const styles = StyleSheet.create({
   closeBtn: { position: 'absolute', top: 8, right: 8, padding: 8, zIndex: 1 },
   modalStar: { color: colors.gold, fontSize: 22 },
   modalTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  modalDate: { fontSize: 12, color: colors.gold, fontWeight: '700' },
+  modalDate: { fontSize: 13, color: colors.gold, fontWeight: '700' },
+  modalGreg: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   modalDesc: { fontSize: 14, color: colors.textSecondary, lineHeight: 22, marginTop: 6 },
 });
