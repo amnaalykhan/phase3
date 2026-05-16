@@ -8,12 +8,18 @@ import { colors, spacing, radius } from '../theme';
 import { resolveLocation } from '../utils/location';
 
 // adhan prayer time calculation
-import { Coordinates, PrayerTimes } from 'adhan';
+import { Coordinates, PrayerTimes, SunnahTimes } from 'adhan';
+import { Audio } from 'expo-av';
+import { Platform } from 'react-native';
 import { getPrayerSettings, buildParams, CALC_METHODS } from '../utils/prayerSettings';
+import {
+  scheduleTodayPrayerNotifications, getNotificationSettings,
+  ADHAN_URLS, PrayerKey,
+} from '../utils/notifications';
 
-const PRAYERS = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
+const PRAYERS = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', 'Qiyam'] as const;
 const PRAYER_ICONS: Record<string, string> = {
-  Fajr: '🌙', Sunrise: '🌅', Dhuhr: '☀️', Asr: '🌤️', Maghrib: '🌆', Isha: '🌙',
+  Fajr: '🌙', Sunrise: '🌅', Dhuhr: '☀️', Asr: '🌤️', Maghrib: '🌆', Isha: '🌙', Qiyam: '✨',
 };
 
 function fmt(d: Date) {
@@ -22,7 +28,7 @@ function fmt(d: Date) {
 
 function getCurrentPrayer(times: any): string {
   const now = new Date();
-  const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+  const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', 'Qiyam'];
   let current = 'Isha';
   for (const p of order) {
     if (times[p.toLowerCase()] && now >= times[p.toLowerCase()]) current = p;
@@ -51,6 +57,60 @@ export default function PrayerScreen({ navigation }: any) {
     });
     return unsub;
   }, [navigation]);
+
+  // Live adhan trigger while the app is open in foreground.
+  useEffect(() => {
+    if (!prayerTimes) return;
+    const firedKey = `adhan_fired_${today.toDateString()}`;
+    const intervalMs = 20_000; // check every 20s
+    const id = setInterval(async () => {
+      const now = Date.now();
+      const settings = await getNotificationSettings().catch(() => null);
+      if (!settings) return;
+      const targets: [PrayerKey, Date | undefined][] = [
+        ['Fajr', prayerTimes.Fajr],
+        ['Dhuhr', prayerTimes.Dhuhr],
+        ['Asr', prayerTimes.Asr],
+        ['Maghrib', prayerTimes.Maghrib],
+        ['Isha', prayerTimes.Isha],
+        ['Qiyam', prayerTimes.Qiyam],
+      ];
+      let fired: Record<string, boolean> = {};
+      try {
+        const raw = await AsyncStorage.getItem(firedKey);
+        if (raw) fired = JSON.parse(raw);
+      } catch {}
+      for (const [key, when] of targets) {
+        if (!when || !settings.enabled[key]) continue;
+        const delta = now - when.getTime();
+        if (delta >= 0 && delta < intervalMs && !fired[key]) {
+          fired[key] = true;
+          await AsyncStorage.setItem(firedKey, JSON.stringify(fired));
+          if (settings.adhanSound) {
+            try {
+              const url = key === 'Fajr' ? ADHAN_URLS.fajr : ADHAN_URLS.general;
+              if (Platform.OS === 'web') {
+                const audio = new window.Audio(url);
+                audio.play().catch(() => {});
+              } else {
+                const { sound } = await Audio.Sound.createAsync({ uri: url });
+                await sound.playAsync();
+              }
+            } catch {}
+          }
+          // Browser-level notification while the tab is open.
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+            new window.Notification(`🕌 ${key} time`, {
+              body: key === 'Qiyam'
+                ? 'The last third of the night has begun.'
+                : `It is time for the ${key} prayer.`,
+            });
+          }
+        }
+      }
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [prayerTimes]);
 
   function getHijriDate(): string {
     try {
@@ -84,15 +144,23 @@ export default function PrayerScreen({ navigation }: any) {
       const coords = new Coordinates(loc.latitude, loc.longitude);
       const params = buildParams(settings);
       const times = new PrayerTimes(coords, today, params);
-      setPrayerTimes({
+      const sunnah = new SunnahTimes(times);
+      const computed = {
         Fajr: times.fajr,
         Sunrise: times.sunrise,
         Dhuhr: times.dhuhr,
         Asr: times.asr,
         Maghrib: times.maghrib,
         Isha: times.isha,
-      });
+        Qiyam: sunnah.lastThirdOfTheNight,
+      };
+      setPrayerTimes(computed);
       setCity(loc.city || '');
+      // Schedule today's notifications (native only — web is in-app live).
+      scheduleTodayPrayerNotifications({
+        Fajr: computed.Fajr, Dhuhr: computed.Dhuhr, Asr: computed.Asr,
+        Maghrib: computed.Maghrib, Isha: computed.Isha, Qiyam: computed.Qiyam,
+      }).catch(() => {});
     } catch {
       setError('Set your location to get accurate prayer times.');
     } finally { setLoading(false); }
@@ -201,6 +269,10 @@ export default function PrayerScreen({ navigation }: any) {
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Location')}>
               <Text style={styles.toolIcon}>📍</Text>
               <Text style={styles.toolLabel}>Location</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Notifications')}>
+              <Text style={styles.toolIcon}>🔔</Text>
+              <Text style={styles.toolLabel}>Alerts</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('PrayerSettings')}>
               <Text style={styles.toolIcon}>⚙️</Text>

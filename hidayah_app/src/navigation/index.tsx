@@ -32,6 +32,7 @@ import BookmarksScreen from '../screens/BookmarksScreen';
 import HijriCalendarScreen from '../screens/HijriCalendarScreen';
 import LocationScreen from '../screens/LocationScreen';
 import PrayerSettingsScreen from '../screens/PrayerSettingsScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -53,6 +54,7 @@ export type RootStackParamList = {
   HijriCalendar: undefined;
   Location: undefined;
   PrayerSettings: undefined;
+  Notifications: undefined;
   Profile: undefined;
 };
 
@@ -129,6 +131,7 @@ export default function AppNavigator() {
         <Stack.Screen name="HijriCalendar" component={HijriCalendarScreen} />
         <Stack.Screen name="Location" component={LocationScreen} />
         <Stack.Screen name="PrayerSettings" component={PrayerSettingsScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>

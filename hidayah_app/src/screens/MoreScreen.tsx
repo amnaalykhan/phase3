@@ -50,6 +50,7 @@ const SECTIONS: Section[] = [
   {
     title: 'Settings',
     tiles: [
+      { label: 'Notifications',   icon: '🔔', screen: 'Notifications',   color: '#E8895A' },
       { label: 'Location',        icon: '📍', screen: 'Location',        color: '#5AE8C9' },
       { label: 'Prayer Settings', icon: '⚙️', screen: 'PrayerSettings',  color: '#A8C4B0' },
       { label: 'Profile',         icon: '👤', screen: 'Profile',         color: '#8B5AE8' },
