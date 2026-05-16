@@ -187,8 +187,8 @@ export default function PrayerScreen({ navigation }: any) {
             </View>
           )}
 
-          {/* Quick tools */}
-          <Text style={styles.sectionTitle}>Tools</Text>
+          {/* Prayer essentials only — everything else lives in More */}
+          <Text style={styles.sectionTitle}>Prayer Essentials</Text>
           <View style={styles.toolsGrid}>
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Qibla')}>
               <Text style={styles.toolIcon}>🧭</Text>
@@ -202,33 +202,14 @@ export default function PrayerScreen({ navigation }: any) {
               <Text style={styles.toolIcon}>📍</Text>
               <Text style={styles.toolLabel}>Location</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Tasbeeh')}>
-              <Text style={styles.toolIcon}>📿</Text>
-              <Text style={styles.toolLabel}>Tasbeeh</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.toolsGrid, { marginTop: spacing.sm }]}>
-            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Fasting')}>
-              <Text style={styles.toolIcon}>🌙</Text>
-              <Text style={styles.toolLabel}>Fasting</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Duas')}>
-              <Text style={styles.toolIcon}>🤲</Text>
-              <Text style={styles.toolLabel}>Duas</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Journal')}>
-              <Text style={styles.toolIcon}>📝</Text>
-              <Text style={styles.toolLabel}>Journal</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('Bookmarks')}>
-              <Text style={styles.toolIcon}>🔖</Text>
-              <Text style={styles.toolLabel}>Bookmarks</Text>
-            </TouchableOpacity>
             <TouchableOpacity style={styles.toolCard} onPress={() => navigation.navigate('PrayerSettings')}>
               <Text style={styles.toolIcon}>⚙️</Text>
               <Text style={styles.toolLabel}>Settings</Text>
             </TouchableOpacity>
           </View>
+          <TouchableOpacity style={styles.moreLink} onPress={() => navigation.navigate('More')}>
+            <Text style={styles.moreLinkText}>Tasbeeh, Duas, 99 Names & more →</Text>
+          </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
@@ -249,6 +230,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm, alignSelf: 'center',
   },
   methodBannerText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
+  moreLink: {
+    alignSelf: 'center', marginTop: spacing.md,
+    paddingHorizontal: spacing.md, paddingVertical: 10,
+    borderRadius: radius.full, borderWidth: 1, borderColor: colors.gold + '55',
+  },
+  moreLinkText: { fontSize: 12, color: colors.gold, fontWeight: '700' },
   locationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bgCard, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
   locationText: { fontSize: 11, color: colors.textSecondary },
   progressCard: { backgroundColor: colors.bgCard, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },

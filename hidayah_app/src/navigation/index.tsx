@@ -11,6 +11,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ChatScreen from '../screens/ChatScreen';
 import LibraryScreen from '../screens/LibraryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import MoreScreen from '../screens/MoreScreen';
 import VerseDetailScreen from '../screens/VerseDetailScreen';
 
 // New screens
@@ -52,6 +53,7 @@ export type RootStackParamList = {
   HijriCalendar: undefined;
   Location: undefined;
   PrayerSettings: undefined;
+  Profile: undefined;
 };
 
 export type TabParamList = {
@@ -59,7 +61,7 @@ export type TabParamList = {
   Quran: undefined;
   Library: undefined;
   Prayer: undefined;
-  Profile: undefined;
+  More: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -88,7 +90,7 @@ function TabNavigator() {
             Quran: ['book', 'book-outline'],
             Library: ['library', 'library-outline'],
             Prayer: ['moon', 'moon-outline'],
-            Profile: ['person', 'person-outline'],
+            More: ['apps', 'apps-outline'],
           };
           const [filled, outline] = icons[route.name] || ['ellipse', 'ellipse-outline'];
           return <Ionicons name={(focused ? filled : outline) as any} size={22} color={color} />;
@@ -99,7 +101,7 @@ function TabNavigator() {
       <Tab.Screen name="Quran" component={QuranScreen} options={{ tabBarLabel: 'Quran' }} />
       <Tab.Screen name="Library" component={LibraryScreen} options={{ tabBarLabel: 'Library' }} />
       <Tab.Screen name="Prayer" component={PrayerScreen} options={{ tabBarLabel: 'Prayer' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarLabel: 'More' }} />
     </Tab.Navigator>
   );
 }
@@ -127,6 +129,7 @@ export default function AppNavigator() {
         <Stack.Screen name="HijriCalendar" component={HijriCalendarScreen} />
         <Stack.Screen name="Location" component={LocationScreen} />
         <Stack.Screen name="PrayerSettings" component={PrayerSettingsScreen} />
+        <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
