@@ -35,7 +35,10 @@ export default function NamesScreen({ navigation }: any) {
   }
 
   async function playName(name: typeof NAMES[0]) {
-    const url = NAME_AUDIO_URLS[name.number - 1];
+    // The audio archive numbers the 99 canonical names 1..99 starting at
+    // Ar-Rahman. Our list has "Allah" as #1 and the canonical 99 as #2..#100,
+    // so audio index = name.number - 2. "Allah" itself has no recitation.
+    const url = NAME_AUDIO_URLS[name.number - 2];
     if (!url) return;
     if (playingNumber === name.number) { await stopAudio(); return; }
     await stopAudio();
@@ -70,6 +73,7 @@ export default function NamesScreen({ navigation }: any) {
 
   const renderItem = ({ item }: { item: typeof NAMES[0] }) => {
     const isPlaying = playingNumber === item.number;
+    const hasAudio = item.number > 1; // #1 is Allah — no recitation file
     return (
       <TouchableOpacity style={styles.nameCard} onPress={() => setSelected(item)} activeOpacity={0.8}>
         <View style={styles.numberBadge}>
@@ -80,17 +84,19 @@ export default function NamesScreen({ navigation }: any) {
           <Text style={styles.transliteration}>{item.transliteration}</Text>
           <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
         </View>
-        <TouchableOpacity
-          onPress={(e) => { e.stopPropagation?.(); playName(item); }}
-          style={styles.playBtn}
-          hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-        >
-          <Ionicons
-            name={isPlaying ? 'pause-circle' : 'play-circle'}
-            size={26}
-            color={isPlaying ? colors.gold : colors.textSecondary}
-          />
-        </TouchableOpacity>
+        {hasAudio && (
+          <TouchableOpacity
+            onPress={(e) => { e.stopPropagation?.(); playName(item); }}
+            style={styles.playBtn}
+            hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+          >
+            <Ionicons
+              name={isPlaying ? 'pause-circle' : 'play-circle'}
+              size={26}
+              color={isPlaying ? colors.gold : colors.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
       </TouchableOpacity>
     );
   };
@@ -170,7 +176,7 @@ export default function NamesScreen({ navigation }: any) {
                   <Text style={styles.modalTranslit}>{selected.transliteration}</Text>
                   <Text style={styles.modalMeaning}>{selected.meaning}</Text>
 
-                  <TouchableOpacity
+                  {selected.number > 1 && <TouchableOpacity
                     style={styles.modalPlayBtn}
                     onPress={() => playName(selected)}
                   >
@@ -182,7 +188,7 @@ export default function NamesScreen({ navigation }: any) {
                     <Text style={styles.modalPlayText}>
                       {playingNumber === selected.number ? 'Stop' : 'Listen'}
                     </Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
 
                   <View style={styles.divider} />
 
