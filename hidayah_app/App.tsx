@@ -1,7 +1,9 @@
 import 'react-native-gesture-handler';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Audio } from 'expo-av';
 import AppNavigator from './src/navigation';
 
 // On web, force the html/body/#root chain to a real height so child
@@ -25,6 +27,17 @@ const rootStyle: any =
   Platform.OS === 'web' ? { flex: 1, height: '100%' } : { flex: 1 };
 
 export default function App() {
+  useEffect(() => {
+    // By default, expo-av on iOS won't play audio when the device is in
+    // silent mode (the side switch). Explicitly opt in so Qur'an / 99
+    // Names / Adhan recitations play regardless.
+    Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: false,
+      shouldDuckAndroid: true,
+    }).catch(() => {});
+  }, []);
+
   return (
     <GestureHandlerRootView style={rootStyle}>
       <StatusBar style="light" backgroundColor="#0A1F12" />
