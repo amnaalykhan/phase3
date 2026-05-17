@@ -73,7 +73,7 @@ export default function ProphetsScreen({ navigation }: any) {
           ) : null}
         </View>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item.id}
           renderItem={renderItem}

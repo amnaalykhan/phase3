@@ -122,7 +122,7 @@ export default function LibraryScreen({ navigation }: any) {
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Library</Text>
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14, paddingVertical: 10 },
 
-  topicsScroll: { marginBottom: spacing.md, paddingLeft: spacing.md },
+  topicsScroll: { marginBottom: spacing.md, paddingLeft: spacing.md, flexGrow: 0, maxHeight: 44 },
   topicChip: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.full,

@@ -97,7 +97,7 @@ export default function JournalScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Today prompt */}
           {!todayEntry && (
             <TouchableOpacity style={styles.promptCard} onPress={() => setShowNew(true)}>
@@ -157,7 +157,7 @@ export default function JournalScreen({ navigation }: any) {
                   </View>
 
                   <Text style={styles.fieldLabel}>How are you feeling?</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md, flexGrow: 0, maxHeight: 80 }}>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       {MOODS.map(m => (
                         <TouchableOpacity

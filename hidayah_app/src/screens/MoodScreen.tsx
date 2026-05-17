@@ -95,7 +95,7 @@ export default function MoodScreen({ navigation }: any) {
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Your Mood Journey</Text>

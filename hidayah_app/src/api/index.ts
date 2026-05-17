@@ -1,4 +1,26 @@
-const BASE_URL = 'http://localhost:8000';
+import Constants from 'expo-constants';
+
+// Auto-detect the dev machine's LAN IP from Expo's manifest when running
+// in Expo Go on a real device, so the phone hits the laptop's backend
+// instead of itself. Falls back to EXPO_PUBLIC_API_BASE or localhost.
+function resolveBaseUrl(): string {
+  const envBase = (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_BASE) || '';
+  if (envBase) return envBase;
+
+  const hostUri: string | undefined =
+    (Constants.expoConfig as any)?.hostUri ||
+    (Constants as any).manifest?.debuggerHost ||
+    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
+  if (hostUri) {
+    const host = hostUri.split(':')[0];
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `http://${host}:8000`;
+    }
+  }
+  return 'http://localhost:8000';
+}
+
+export const BASE_URL = resolveBaseUrl();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {

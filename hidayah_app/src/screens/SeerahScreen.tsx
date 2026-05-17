@@ -44,7 +44,7 @@ export default function SeerahScreen({ navigation }: any) {
           </View>
         </View>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={SEERAH}
           keyExtractor={item => item.id}
           renderItem={renderItem}

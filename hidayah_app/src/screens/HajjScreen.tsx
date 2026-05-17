@@ -48,7 +48,7 @@ export default function HajjScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {steps.map((step, i) => (
             <TouchableOpacity
               key={step.id}

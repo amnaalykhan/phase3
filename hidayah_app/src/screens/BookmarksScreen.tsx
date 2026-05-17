@@ -145,7 +145,7 @@ export default function BookmarksScreen({ navigation }: any) {
             </Text>
           </View>
         ) : (
-          <FlatList
+          <FlatList style={{ flex: 1 }}
             data={filtered}
             keyExtractor={item => item.key}
             renderItem={renderItem}

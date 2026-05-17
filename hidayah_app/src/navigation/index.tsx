@@ -11,6 +11,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ChatScreen from '../screens/ChatScreen';
 import LibraryScreen from '../screens/LibraryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import MoreScreen from '../screens/MoreScreen';
 import VerseDetailScreen from '../screens/VerseDetailScreen';
 
 // New screens
@@ -28,6 +29,10 @@ import SeerahScreen from '../screens/SeerahScreen';
 import HajjScreen from '../screens/HajjScreen';
 import JournalScreen from '../screens/JournalScreen';
 import BookmarksScreen from '../screens/BookmarksScreen';
+import HijriCalendarScreen from '../screens/HijriCalendarScreen';
+import LocationScreen from '../screens/LocationScreen';
+import PrayerSettingsScreen from '../screens/PrayerSettingsScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -46,6 +51,11 @@ export type RootStackParamList = {
   Hajj: undefined;
   Journal: undefined;
   Bookmarks: undefined;
+  HijriCalendar: undefined;
+  Location: undefined;
+  PrayerSettings: undefined;
+  Notifications: undefined;
+  Profile: undefined;
 };
 
 export type TabParamList = {
@@ -53,7 +63,7 @@ export type TabParamList = {
   Quran: undefined;
   Library: undefined;
   Prayer: undefined;
-  Profile: undefined;
+  More: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -62,6 +72,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 function TabNavigator() {
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ flex: 1, backgroundColor: '#0A1F12' }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
@@ -81,7 +92,7 @@ function TabNavigator() {
             Quran: ['book', 'book-outline'],
             Library: ['library', 'library-outline'],
             Prayer: ['moon', 'moon-outline'],
-            Profile: ['person', 'person-outline'],
+            More: ['apps', 'apps-outline'],
           };
           const [filled, outline] = icons[route.name] || ['ellipse', 'ellipse-outline'];
           return <Ionicons name={(focused ? filled : outline) as any} size={22} color={color} />;
@@ -92,7 +103,7 @@ function TabNavigator() {
       <Tab.Screen name="Quran" component={QuranScreen} options={{ tabBarLabel: 'Quran' }} />
       <Tab.Screen name="Library" component={LibraryScreen} options={{ tabBarLabel: 'Library' }} />
       <Tab.Screen name="Prayer" component={PrayerScreen} options={{ tabBarLabel: 'Prayer' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarLabel: 'More' }} />
     </Tab.Navigator>
   );
 }
@@ -100,7 +111,7 @@ function TabNavigator() {
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { flex: 1, backgroundColor: '#0A1F12' } }}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Main" component={TabNavigator} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ presentation: 'card', gestureEnabled: true }} />
@@ -117,6 +128,11 @@ export default function AppNavigator() {
         <Stack.Screen name="Hajj" component={HajjScreen} />
         <Stack.Screen name="Journal" component={JournalScreen} />
         <Stack.Screen name="Bookmarks" component={BookmarksScreen} />
+        <Stack.Screen name="HijriCalendar" component={HijriCalendarScreen} />
+        <Stack.Screen name="Location" component={LocationScreen} />
+        <Stack.Screen name="PrayerSettings" component={PrayerSettingsScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

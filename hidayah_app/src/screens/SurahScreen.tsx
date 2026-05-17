@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, TextInput, Share, Animated,
+  ActivityIndicator, TextInput, Share, Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 
-const BASE_URL = 'http://localhost:8000';
+import { BASE_URL } from '../api';
 
 interface Verse {
   ayah_number: number;
@@ -27,17 +28,20 @@ export default function SurahScreen({ route, navigation }: any) {
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
   const [showSearch, setShowSearch] = useState(false);
   const [fontSize, setFontSize] = useState(26);
-  const flatListRef = useRef<FlatList>(null);
+  const [playingAyah, setPlayingAyah] = useState<number | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
+  const webAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     fetchVerses();
     loadBookmarks();
+    return () => { stopAudio(); };
   }, []);
 
   async function fetchVerses() {
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/surah/${surah.number}`);
+      const res = await fetch(`${BASE_URL}/surah/${surah.n}`);
       if (!res.ok) throw new Error('Failed to load');
       const data = await res.json();
       setVerses(data.verses || []);
@@ -56,20 +60,22 @@ export default function SurahScreen({ route, navigation }: any) {
   }
 
   async function toggleBookmark(verse: Verse) {
-    const key = `${surah.number}:${verse.ayah_number}`;
+    const key = `${surah.n}:${verse.ayah_number}`;
     const updated = new Set(bookmarks);
     if (updated.has(key)) {
       updated.delete(key);
+      const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
+      const arr = JSON.parse(bookmarkData).filter((b: any) => b.key !== key);
+      await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
     } else {
       updated.add(key);
       const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
       const arr = JSON.parse(bookmarkData);
       arr.push({
-        type: 'verse',
-        key,
+        type: 'verse', key,
         arabic: verse.arabic_text,
         translation: verse.english_translation,
-        reference: `${surah.name} ${surah.number}:${verse.ayah_number}`,
+        reference: `${surah.name} ${surah.n}:${verse.ayah_number}`,
         savedAt: Date.now(),
       });
       await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
@@ -80,8 +86,50 @@ export default function SurahScreen({ route, navigation }: any) {
 
   async function shareVerse(verse: Verse) {
     await Share.share({
-      message: `${verse.arabic_text}\n\n${verse.english_translation}\n\n— ${surah.name} ${surah.number}:${verse.ayah_number} | Hidayah App`,
+      message: `${verse.arabic_text}\n\n${verse.english_translation}\n\n— ${surah.name} ${surah.n}:${verse.ayah_number} | Hidayah`,
     });
+  }
+
+  async function stopAudio() {
+    try {
+      if (webAudioRef.current) {
+        webAudioRef.current.pause();
+        webAudioRef.current = null;
+      }
+      if (soundRef.current) {
+        await soundRef.current.unloadAsync();
+        soundRef.current = null;
+      }
+    } catch {}
+    setPlayingAyah(null);
+  }
+
+  async function playAyah(verse: Verse) {
+    if (!verse.audio_url) return;
+    if (playingAyah === verse.ayah_number) {
+      await stopAudio();
+      return;
+    }
+    await stopAudio();
+    setPlayingAyah(verse.ayah_number);
+    try {
+      if (Platform.OS === 'web') {
+        const audio = new window.Audio(verse.audio_url);
+        webAudioRef.current = audio;
+        audio.onended = () => setPlayingAyah(null);
+        audio.onerror = () => setPlayingAyah(null);
+        await audio.play();
+      } else {
+        const { sound } = await Audio.Sound.createAsync({ uri: verse.audio_url });
+        soundRef.current = sound;
+        sound.setOnPlaybackStatusUpdate((status: any) => {
+          if (status.didJustFinish) setPlayingAyah(null);
+        });
+        await sound.playAsync();
+      }
+    } catch {
+      setPlayingAyah(null);
+    }
   }
 
   const filtered = searchQuery
@@ -92,8 +140,9 @@ export default function SurahScreen({ route, navigation }: any) {
     : verses;
 
   const renderVerse = ({ item }: { item: Verse }) => {
-    const key = `${surah.number}:${item.ayah_number}`;
+    const key = `${surah.n}:${item.ayah_number}`;
     const isBookmarked = bookmarks.has(key);
+    const isPlaying = playingAyah === item.ayah_number;
     return (
       <View style={styles.verseCard}>
         <View style={styles.verseHeader}>
@@ -101,6 +150,15 @@ export default function SurahScreen({ route, navigation }: any) {
             <Text style={styles.ayahNumber}>{item.ayah_number}</Text>
           </View>
           <View style={styles.verseActions}>
+            {item.audio_url && (
+              <TouchableOpacity onPress={() => playAyah(item)} style={styles.actionBtn}>
+                <Ionicons
+                  name={isPlaying ? 'pause-circle' : 'play-circle'}
+                  size={22}
+                  color={isPlaying ? colors.gold : colors.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity onPress={() => toggleBookmark(item)} style={styles.actionBtn}>
               <Ionicons
                 name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -119,78 +177,86 @@ export default function SurahScreen({ route, navigation }: any) {
     );
   };
 
+  const HeaderArea = (
+    <>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.surahName}>{surah.name}</Text>
+          <Text style={styles.surahSub}>{surah.arabic} · {surah.verses} verses</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity onPress={() => setShowSearch(!showSearch)} style={styles.actionBtn}>
+            <Ionicons name="search" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setFontSize(f => f === 26 ? 32 : f === 32 ? 20 : 26)}
+            style={styles.actionBtn}
+          >
+            <Text style={styles.fontSizeBtn}>Aa</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.infoBanner}>
+        <Text style={styles.infoText}>{surah.meaning} · {surah.revelation}</Text>
+        <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
+      </View>
+
+      {showSearch && (
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={16} color={colors.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search in this surah..."
+            placeholderTextColor={colors.textMuted}
+            autoFocus
+          />
+          {searchQuery ? (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      )}
+    </>
+  );
+
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
-      <SafeAreaView style={{ flex: 1 }}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <View style={styles.headerCenter}>
-            <Text style={styles.surahName}>{surah.name}</Text>
-            <Text style={styles.surahSub}>{surah.arabicName} · {surah.verses} verses</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity onPress={() => setShowSearch(!showSearch)} style={styles.actionBtn}>
-              <Ionicons name="search" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setFontSize(f => f === 26 ? 32 : f === 32 ? 20 : 26)}
-              style={styles.actionBtn}
-            >
-              <Text style={styles.fontSizeBtn}>Aa</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Surah info banner */}
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoText}>{surah.meaning} · {surah.revelationType}</Text>
-          <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
-        </View>
-
-        {/* Search bar */}
-        {showSearch && (
-          <View style={styles.searchBar}>
-            <Ionicons name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search in this surah..."
-              placeholderTextColor={colors.textMuted}
-              autoFocus
-            />
-            {searchQuery ? (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        )}
-
+      <SafeAreaView style={styles.safe}>
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.gold} size="large" />
-            <Text style={styles.loadingText}>Loading {surah.name}...</Text>
-          </View>
+          <>
+            {HeaderArea}
+            <View style={styles.center}>
+              <ActivityIndicator color={colors.gold} size="large" />
+              <Text style={styles.loadingText}>Loading {surah.name}...</Text>
+            </View>
+          </>
         ) : error ? (
-          <View style={styles.center}>
-            <Ionicons name="alert-circle-outline" size={40} color={colors.gold} />
-            <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={fetchVerses}>
-              <Text style={styles.retryText}>Retry</Text>
-            </TouchableOpacity>
-          </View>
+          <>
+            {HeaderArea}
+            <View style={styles.center}>
+              <Ionicons name="alert-circle-outline" size={40} color={colors.gold} />
+              <Text style={styles.errorText}>{error}</Text>
+              <TouchableOpacity style={styles.retryBtn} onPress={fetchVerses}>
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          </>
         ) : (
           <FlatList
-            ref={flatListRef}
             data={filtered}
             keyExtractor={item => item.ayah_number.toString()}
             renderItem={renderVerse}
+            ListHeaderComponent={HeaderArea}
+            style={styles.list}
             contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator
             ListEmptyComponent={
               <Text style={styles.emptyText}>No verses match your search.</Text>
             }
@@ -203,6 +269,8 @@ export default function SurahScreen({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  safe: { flex: 1, ...(Platform.OS === 'web' ? ({ height: '100vh' } as any) : {}) },
+  list: { flex: 1 },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: spacing.md, paddingVertical: 12,
@@ -228,7 +296,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm,
   },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14 },
-  listContent: { paddingHorizontal: spacing.md, paddingBottom: 24 },
+  listContent: { paddingHorizontal: spacing.md, paddingBottom: 80 },
   verseCard: {
     backgroundColor: colors.bgCard, borderRadius: radius.lg,
     padding: spacing.md, marginBottom: spacing.sm,

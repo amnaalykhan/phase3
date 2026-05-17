@@ -106,7 +106,7 @@ export default function FastingScreen({ navigation }: any) {
           <View style={{ width: 40 }} />
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Stats */}
           <View style={styles.statsRow}>
             <View style={styles.statBox}>

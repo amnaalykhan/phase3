@@ -1,17 +1,67 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, Modal, ScrollView,
+  TextInput, Modal, ScrollView, Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 import { NAMES } from '../data/names';
+import { NAME_AUDIO_URLS } from '../data/namesAudio';
 
 export default function NamesScreen({ navigation }: any) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<typeof NAMES[0] | null>(null);
+  const [playingNumber, setPlayingNumber] = useState<number | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
+  const webAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => () => { stopAudio(); }, []);
+
+  async function stopAudio() {
+    try {
+      if (webAudioRef.current) {
+        webAudioRef.current.pause();
+        webAudioRef.current = null;
+      }
+      if (soundRef.current) {
+        await soundRef.current.unloadAsync();
+        soundRef.current = null;
+      }
+    } catch {}
+    setPlayingNumber(null);
+  }
+
+  async function playName(name: typeof NAMES[0]) {
+    // The audio archive numbers the 99 canonical names 1..99 starting at
+    // Ar-Rahman. Our list has "Allah" as #1 and the canonical 99 as #2..#100,
+    // so audio index = name.number - 2. "Allah" itself has no recitation.
+    const url = NAME_AUDIO_URLS[name.number - 2];
+    if (!url) return;
+    if (playingNumber === name.number) { await stopAudio(); return; }
+    await stopAudio();
+    setPlayingNumber(name.number);
+    try {
+      if (Platform.OS === 'web') {
+        const audio = new window.Audio(url);
+        webAudioRef.current = audio;
+        audio.onended = () => setPlayingNumber(null);
+        audio.onerror = () => setPlayingNumber(null);
+        await audio.play();
+      } else {
+        const { sound } = await Audio.Sound.createAsync({ uri: url });
+        soundRef.current = sound;
+        sound.setOnPlaybackStatusUpdate((status: any) => {
+          if (status.didJustFinish) setPlayingNumber(null);
+        });
+        await sound.playAsync();
+      }
+    } catch {
+      setPlayingNumber(null);
+    }
+  }
 
   const filtered = search
     ? NAMES.filter(n =>
@@ -21,19 +71,35 @@ export default function NamesScreen({ navigation }: any) {
       )
     : NAMES;
 
-  const renderItem = ({ item }: { item: typeof NAMES[0] }) => (
-    <TouchableOpacity style={styles.nameCard} onPress={() => setSelected(item)} activeOpacity={0.8}>
-      <View style={styles.numberBadge}>
-        <Text style={styles.numberText}>{item.number}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.arabic}>{item.arabic}</Text>
-        <Text style={styles.transliteration}>{item.transliteration}</Text>
-        <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-    </TouchableOpacity>
-  );
+  const renderItem = ({ item }: { item: typeof NAMES[0] }) => {
+    const isPlaying = playingNumber === item.number;
+    const hasAudio = item.number > 1; // #1 is Allah — no recitation file
+    return (
+      <TouchableOpacity style={styles.nameCard} onPress={() => setSelected(item)} activeOpacity={0.8}>
+        <View style={styles.numberBadge}>
+          <Text style={styles.numberText}>{item.number}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.arabic}>{item.arabic}</Text>
+          <Text style={styles.transliteration}>{item.transliteration}</Text>
+          <Text style={styles.meaning} numberOfLines={1}>{item.meaning}</Text>
+        </View>
+        {hasAudio && (
+          <TouchableOpacity
+            onPress={(e) => { e.stopPropagation?.(); playName(item); }}
+            style={styles.playBtn}
+            hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+          >
+            <Ionicons
+              name={isPlaying ? 'pause-circle' : 'play-circle'}
+              size={26}
+              color={isPlaying ? colors.gold : colors.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
@@ -64,10 +130,29 @@ export default function NamesScreen({ navigation }: any) {
           ) : null}
         </View>
 
-        <FlatList
+        <FlatList style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item.number.toString()}
           renderItem={renderItem}
+          ListHeaderComponent={
+            <View style={styles.benefitsCard}>
+              <Text style={styles.benefitsTitle}>🌿 The Reward of Knowing His Names</Text>
+              <Text style={styles.benefitsHadith}>
+                "Indeed, Allah has ninety-nine names — one hundred minus one.
+                Whoever enumerates (aḥsāhā) them shall enter Paradise."
+              </Text>
+              <Text style={styles.benefitsSource}>— Bukhari 2736 · Muslim 2677</Text>
+              <View style={styles.divider} />
+              <Text style={styles.benefitsLabel}>To "enumerate" (aḥṣā) means:</Text>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Memorise them</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Understand their meanings</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Call upon Allah by them in du'ā</Text></View>
+              <View style={styles.benefitItem}><Text style={styles.benefitDot}>•</Text><Text style={styles.benefitText}>Live by them — let each name shape your character</Text></View>
+              <Text style={styles.benefitsQuran}>
+                "And to Allah belong the most beautiful names, so invoke Him by them." — Qur'an 7:180
+              </Text>
+            </View>
+          }
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         />
@@ -90,6 +175,20 @@ export default function NamesScreen({ navigation }: any) {
                   <Text style={styles.modalArabic}>{selected.arabic}</Text>
                   <Text style={styles.modalTranslit}>{selected.transliteration}</Text>
                   <Text style={styles.modalMeaning}>{selected.meaning}</Text>
+
+                  {selected.number > 1 && <TouchableOpacity
+                    style={styles.modalPlayBtn}
+                    onPress={() => playName(selected)}
+                  >
+                    <Ionicons
+                      name={playingNumber === selected.number ? 'pause-circle' : 'play-circle'}
+                      size={22}
+                      color={colors.gold}
+                    />
+                    <Text style={styles.modalPlayText}>
+                      {playingNumber === selected.number ? 'Stop' : 'Listen'}
+                    </Text>
+                  </TouchableOpacity>}
 
                   <View style={styles.divider} />
 
@@ -171,4 +270,25 @@ const styles = StyleSheet.create({
   },
   verseArabic: { fontSize: 16, color: colors.textArabic, textAlign: 'right', marginBottom: 6, lineHeight: 28 },
   verseRef: { fontSize: 12, color: colors.gold, fontWeight: '600' },
+  benefitsCard: {
+    backgroundColor: colors.bgCard, borderRadius: radius.lg,
+    padding: spacing.md, marginBottom: spacing.md,
+    borderWidth: 1, borderColor: colors.gold + '55',
+  },
+  benefitsTitle: { fontSize: 14, fontWeight: '700', color: colors.gold, marginBottom: 8 },
+  benefitsHadith: { fontSize: 13, color: colors.textPrimary, lineHeight: 20, fontStyle: 'italic' },
+  benefitsSource: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
+  benefitsLabel: { fontSize: 12, color: colors.gold, fontWeight: '700', marginBottom: 6 },
+  benefitItem: { flexDirection: 'row', gap: 6, marginBottom: 2 },
+  benefitDot: { color: colors.gold },
+  benefitText: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
+  benefitsQuran: { fontSize: 12, color: colors.textArabic, fontStyle: 'italic', marginTop: 10, lineHeight: 18 },
+  playBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  modalPlayBtn: {
+    alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: colors.gold + '22', borderWidth: 1, borderColor: colors.gold,
+    paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.full,
+    marginBottom: spacing.md,
+  },
+  modalPlayText: { fontSize: 13, color: colors.gold, fontWeight: '700' },
 });
