@@ -6,7 +6,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 
@@ -54,7 +54,9 @@ export default function SurahScreen({ route, navigation }: any) {
 
   async function loadBookmarks() {
     try {
-      const stored = await AsyncStorage.getItem('quran_bookmarks');
+      await secureStorage.migrate('quran_bookmarks');
+      await secureStorage.migrate('bookmarks_data');
+      const stored = await secureStorage.getItem('quran_bookmarks');
       if (stored) setBookmarks(new Set(JSON.parse(stored)));
     } catch {}
   }
@@ -64,12 +66,12 @@ export default function SurahScreen({ route, navigation }: any) {
     const updated = new Set(bookmarks);
     if (updated.has(key)) {
       updated.delete(key);
-      const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
+      const bookmarkData = await secureStorage.getItem('bookmarks_data') || '[]';
       const arr = JSON.parse(bookmarkData).filter((b: any) => b.key !== key);
-      await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
+      await secureStorage.setItem('bookmarks_data', JSON.stringify(arr));
     } else {
       updated.add(key);
-      const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
+      const bookmarkData = await secureStorage.getItem('bookmarks_data') || '[]';
       const arr = JSON.parse(bookmarkData);
       arr.push({
         type: 'verse', key,
@@ -78,10 +80,10 @@ export default function SurahScreen({ route, navigation }: any) {
         reference: `${surah.name} ${surah.n}:${verse.ayah_number}`,
         savedAt: Date.now(),
       });
-      await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
+      await secureStorage.setItem('bookmarks_data', JSON.stringify(arr));
     }
     setBookmarks(updated);
-    await AsyncStorage.setItem('quran_bookmarks', JSON.stringify([...updated]));
+    await secureStorage.setItem('quran_bookmarks', JSON.stringify([...updated]));
   }
 
   async function shareVerse(verse: Verse) {

@@ -5,7 +5,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 
 const { width } = Dimensions.get('window');
@@ -49,7 +49,8 @@ export default function MoodScreen({ navigation }: any) {
 
   async function loadHistory() {
     try {
-      const stored = await AsyncStorage.getItem('mood_history');
+      await secureStorage.migrate('mood_history');
+      const stored = await secureStorage.getItem('mood_history');
       const history: MoodEntry[] = stored ? JSON.parse(stored) : generateSampleData();
       setMoodHistory(history);
 

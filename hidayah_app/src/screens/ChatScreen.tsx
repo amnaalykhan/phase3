@@ -7,7 +7,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 import { api } from '../api';
 
@@ -504,15 +504,15 @@ export default function ChatScreen({ route, navigation }: any) {
       setMessages(prev => [...prev, aiMsg]);
       scrollToBottom(600);
 
-      // Save to recent chats
+      // Save to recent chats (encrypted)
       try {
-        const stored = await AsyncStorage.getItem('recent_chats');
+        const stored = await secureStorage.getItem('recent_chats');
         const chats = stored ? JSON.parse(stored) : [];
         const updated = [
           { mood, sessionId: response.session_id, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
           ...chats.filter((c: any) => c.sessionId !== response.session_id),
         ].slice(0, 10);
-        await AsyncStorage.setItem('recent_chats', JSON.stringify(updated));
+        await secureStorage.setItem('recent_chats', JSON.stringify(updated));
       } catch {}
     } catch (err) {
       setMessages(prev => [...prev, {

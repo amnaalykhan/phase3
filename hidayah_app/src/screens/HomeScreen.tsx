@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 import { api } from '../api';
 
@@ -70,7 +71,7 @@ export default function HomeScreen({ navigation }: any) {
 
   async function loadRecentChats() {
     try {
-      const stored = await AsyncStorage.getItem('recent_chats');
+      const stored = await secureStorage.getItem('recent_chats');
       if (stored) setRecentChats(JSON.parse(stored));
     } catch {}
   }

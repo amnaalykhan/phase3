@@ -6,7 +6,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 
 interface Bookmark {
@@ -35,7 +35,8 @@ export default function BookmarksScreen({ navigation }: any) {
 
   async function loadBookmarks() {
     try {
-      const stored = await AsyncStorage.getItem('bookmarks_data');
+      await secureStorage.migrate('bookmarks_data');
+      const stored = await secureStorage.getItem('bookmarks_data');
       if (stored) {
         const all: Bookmark[] = JSON.parse(stored);
         setBookmarks(all.sort((a, b) => b.savedAt - a.savedAt));
@@ -52,11 +53,11 @@ export default function BookmarksScreen({ navigation }: any) {
         onPress: async () => {
           const updated = bookmarks.filter(b => b.key !== key);
           setBookmarks(updated);
-          await AsyncStorage.setItem('bookmarks_data', JSON.stringify(updated));
+          await secureStorage.setItem('bookmarks_data', JSON.stringify(updated));
           const quranBookmarks = new Set(
             updated.filter(b => b.type === 'verse').map(b => b.key)
           );
-          await AsyncStorage.setItem('quran_bookmarks', JSON.stringify([...quranBookmarks]));
+          await secureStorage.setItem('quran_bookmarks', JSON.stringify([...quranBookmarks]));
         },
       },
     ]);

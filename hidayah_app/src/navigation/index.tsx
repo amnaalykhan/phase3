@@ -72,9 +72,9 @@ const Tab = createBottomTabNavigator<TabParamList>();
 function TabNavigator() {
   return (
     <Tab.Navigator
-      sceneContainerStyle={{ flex: 1, backgroundColor: '#0A1F12' }}
       screenOptions={({ route }) => ({
         headerShown: false,
+        sceneStyle: { flex: 1, backgroundColor: '#0A1F12' },
         tabBarStyle: {
           backgroundColor: '#0D2015',
           borderTopColor: colors.border,

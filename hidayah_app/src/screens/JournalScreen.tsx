@@ -6,7 +6,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 
 interface JournalEntry {
@@ -44,7 +44,8 @@ export default function JournalScreen({ navigation }: any) {
 
   async function loadEntries() {
     try {
-      const stored = await AsyncStorage.getItem('journal_entries');
+      await secureStorage.migrate('journal_entries');
+      const stored = await secureStorage.getItem('journal_entries');
       if (stored) setEntries(JSON.parse(stored));
     } catch {}
   }
@@ -62,7 +63,7 @@ export default function JournalScreen({ navigation }: any) {
     };
     const updated = [entry, ...entries];
     setEntries(updated);
-    await AsyncStorage.setItem('journal_entries', JSON.stringify(updated));
+    await secureStorage.setItem('journal_entries', JSON.stringify(updated));
     setShowNew(false);
     setMood(''); setReflection(''); setGratitude(''); setGoal('');
   }
@@ -76,7 +77,7 @@ export default function JournalScreen({ navigation }: any) {
           const updated = entries.filter(e => e.id !== id);
           setEntries(updated);
           setSelectedEntry(null);
-          await AsyncStorage.setItem('journal_entries', JSON.stringify(updated));
+          await secureStorage.setItem('journal_entries', JSON.stringify(updated));
         },
       },
     ]);
