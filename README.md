@@ -30,6 +30,9 @@ pip install -r requirements.txt
 # --- Frontend (Node 18+) -----------------------------------------------
 cd hidayah_app
 npm install
+# Native Expo modules referenced in app.json (idempotent — safe to re-run):
+npx expo install expo-secure-store expo-av expo-location expo-notifications \
+                 expo-sensors expo-speech expo-constants
 cd ..
 
 # --- Create .env in the REPO ROOT --------------------------------------
@@ -100,6 +103,7 @@ You'll see a QR code appear in the terminal. **Leave this running.**
 |---|---|
 | `RuntimeError: JWT_SECRET env var must be set` | You skipped the `.env` step. Run the `cat > .env` block above. |
 | `ModuleNotFoundError: No module named 'pyotp'` | venv missing deps. Run `source venv/bin/activate && pip install -r requirements.txt` |
+| `PluginError: Failed to resolve plugin for module "expo-secure-store"` | Native module not installed. Run `cd hidayah_app && npx expo install expo-secure-store && npm install` |
 | Phone shows "request timed out" or "could not connect" | Either backend isn't running, or it's only bound to `127.0.0.1`. Restart with `--host 0.0.0.0`. Also confirm phone is on Wi-Fi, not cellular. |
 | Chat says "I'm having trouble connecting" | Backend not reachable. From your laptop: `curl http://<your-lan-ip>:8000/stats` — should return JSON. macOS firewall may need to allow Python on first run. |
 | QR works but app shows old screens | In the Expo terminal press `r` to reload. Or shake phone → Reload. |
