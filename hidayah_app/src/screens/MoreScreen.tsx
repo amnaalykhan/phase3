@@ -24,6 +24,7 @@ const SECTIONS: Section[] = [
     title: 'Worship Tools',
     tiles: [
       { label: 'Qibla',     icon: '🧭', screen: 'Qibla',         color: '#4AE87A' },
+      { label: 'Mosques',   icon: '🕌', screen: 'Mosques',       color: '#4A7FA5' },
       { label: 'Tasbeeh',   icon: '📿', screen: 'Tasbeeh',       color: '#5AE8C9' },
       { label: 'Duas',      icon: '🤲', screen: 'Duas',          color: '#E8D85A' },
       { label: 'Calendar',  icon: '📅', screen: 'HijriCalendar', color: '#5A9BE8' },

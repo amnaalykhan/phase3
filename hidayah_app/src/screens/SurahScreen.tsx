@@ -13,6 +13,7 @@ import { colors, spacing, radius } from '../theme';
 import { BASE_URL } from '../api';
 import { buildAyahAudioUrl, RECITERS, Reciter } from '../data/reciters';
 import { getAudioSettings, getSelectedReciter, saveAudioSettings } from '../utils/audioSettings';
+import WordByWordSheet from '../components/WordByWordSheet';
 
 interface Verse {
   ayah_number: number;
@@ -33,6 +34,7 @@ export default function SurahScreen({ route, navigation }: any) {
   const [playingAyah, setPlayingAyah] = useState<number | null>(null);
   const [reciter, setReciter] = useState<Reciter>(RECITERS[0]);
   const [showReciterPicker, setShowReciterPicker] = useState(false);
+  const [wordsForAyah, setWordsForAyah] = useState<Verse | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
   const webAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -171,6 +173,9 @@ export default function SurahScreen({ route, navigation }: any) {
                 color={isPlaying ? colors.gold : colors.textSecondary}
               />
             </TouchableOpacity>
+            <TouchableOpacity onPress={() => setWordsForAyah(item)} style={styles.actionBtn}>
+              <Ionicons name="grid-outline" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => toggleBookmark(item)} style={styles.actionBtn}>
               <Ionicons
                 name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -284,6 +289,15 @@ export default function SurahScreen({ route, navigation }: any) {
             }
           />
         )}
+
+        {/* Word-by-word bottom sheet */}
+        <WordByWordSheet
+          visible={!!wordsForAyah}
+          surah={wordsForAyah ? surah.n : 1}
+          ayah={wordsForAyah?.ayah_number || 1}
+          reference={wordsForAyah ? `${surah.name} ${surah.n}:${wordsForAyah.ayah_number}` : ''}
+          onClose={() => setWordsForAyah(null)}
+        />
 
         {/* Reciter picker modal */}
         <Modal visible={showReciterPicker} animationType="slide" transparent>
