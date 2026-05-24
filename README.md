@@ -11,71 +11,105 @@ An Islamic emotional and spiritual guidance companion — provides Quranic verse
 | AI | Google Gemini (optional) + local fallback |
 | Database | 6,236 Quran verses, 22 emotions |
 
-## Run locally
+## Run locally — Step by step
 
-### 1. Clone & install
+You'll need **two terminal tabs**: one for the backend, one for Expo. Both
+stay running while you test on your phone.
+
+### 1. One-time setup (5 min)
 
 ```bash
 git clone https://github.com/amnaalykhan/hidayah-ai.git
 cd hidayah-ai
 
-# Backend (Python 3.10+)
+# --- Backend (Python 3.9+) ---------------------------------------------
 python3 -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
-# Frontend (Node 18+)
+# --- Frontend (Node 18+) -----------------------------------------------
 cd hidayah_app
 npm install
 cd ..
+
+# --- Create .env in the REPO ROOT --------------------------------------
+# JWT_SECRET is required (used for auth tokens). GEMINI_API_KEY is
+# optional — if omitted, the chat falls back to a local rule-based
+# responder.
+cat > .env <<EOF
+JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+# Uncomment if you have one:
+# GEMINI_API_KEY=your_key_here
+EOF
 ```
 
-### 2. Start the backend (Terminal 1)
+> The `.env` file is gitignored. Generate a fresh `JWT_SECRET` per
+> environment (laptop vs. production).
+
+### 2. Start the backend — Terminal 1
 
 ```bash
+cd /path/to/hidayah-ai          # the repo root
 source venv/bin/activate
-uvicorn main:app --reload --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-- API root: http://localhost:8000
+- `--host 0.0.0.0` is **required** for testing on a phone — without it
+  uvicorn only listens on `127.0.0.1` and your phone can't reach it.
+- Look for `INFO: Application startup complete.` in the output.
+- Sanity check from a third terminal: `curl http://localhost:8000/stats`
+  → should return JSON with verse counts.
 - Interactive docs: http://localhost:8000/docs
 
-### 3. Start the frontend (Terminal 2)
+### 3. Start the frontend — Terminal 2
 
 ```bash
-cd hidayah_app
+cd /path/to/hidayah-ai/hidayah_app
 npx expo start
 ```
 
-Then:
+You'll see a QR code appear in the terminal. **Leave this running.**
 
-| Key | Opens app on |
-|-----|--------------|
-| `w` | Web browser (http://localhost:8081) |
-| `i` | iOS Simulator (requires Xcode) |
-| `a` | Android Emulator (requires Android Studio) |
-| Scan QR | Physical device via Expo Go app |
+### 4. Open on your phone (no build required)
 
-> **Note:** if testing on a physical device, change `BASE_URL` in
-> `hidayah_app/src/api/index.ts` from `localhost` to your computer's LAN IP
-> (e.g. `http://192.168.1.42:8000`).
+1. Install **Expo Go** on your phone (free):
+   - iPhone → [App Store](https://apps.apple.com/app/expo-go/id982107779)
+   - Android → [Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent)
+2. Make sure your **phone and laptop are on the same Wi-Fi** (status bar
+   should NOT say LTE / 4G / 5G).
+3. Scan the QR code from Terminal 2:
+   - iPhone → open **Camera** app, point at the QR, tap the yellow banner
+   - Android → open **Expo Go**, tap *Scan QR code*
+4. The app downloads and opens in ~30 seconds. It auto-detects your
+   laptop's LAN IP from Expo's manifest, so chat/Quran-verse fetches reach
+   the backend at `http://<your-laptop-ip>:8000` automatically.
 
-### 4. Optional: enable Gemini AI
+### 5. Also useful
 
-Create a `.env` in the repo root:
+| Key in Expo terminal | Action |
+|---|---|
+| `r` | Reload the app on your phone after a code change |
+| `w` | Open the app in a desktop browser (http://localhost:8081) |
+| `i` | Open in iOS Simulator (requires Xcode) |
+| `a` | Open in Android Emulator (requires Android Studio) |
+| `j` | Open Chrome DevTools for the app |
 
-```bash
-GEMINI_API_KEY=your_key_here
-```
+### Troubleshooting
 
-Without this key, the app falls back to the local rule-based responder.
+| Symptom | Fix |
+|---|---|
+| `RuntimeError: JWT_SECRET env var must be set` | You skipped the `.env` step. Run the `cat > .env` block above. |
+| `ModuleNotFoundError: No module named 'pyotp'` | venv missing deps. Run `source venv/bin/activate && pip install -r requirements.txt` |
+| Phone shows "request timed out" or "could not connect" | Either backend isn't running, or it's only bound to `127.0.0.1`. Restart with `--host 0.0.0.0`. Also confirm phone is on Wi-Fi, not cellular. |
+| Chat says "I'm having trouble connecting" | Backend not reachable. From your laptop: `curl http://<your-lan-ip>:8000/stats` — should return JSON. macOS firewall may need to allow Python on first run. |
+| QR works but app shows old screens | In the Expo terminal press `r` to reload. Or shake phone → Reload. |
+| Backend keeps crashing after edit | The crash log is in Terminal 1. The Python traceback bottom line tells you what's missing. |
 
-### Quick health check
+### Audio note
 
-```bash
-curl http://localhost:8000/stats
-curl "http://localhost:8000/verse/by-mood?mood=anxious"
-```
+The new reciter audio (per-ayah recitation, 99 Names, Adhan) plays even
+when your iPhone is on silent mode — the app explicitly opts in via
+`Audio.setAudioModeAsync({ playsInSilentModeIOS: true })` at startup.
 
 ## Building for iOS / Android (test on phone)
 
