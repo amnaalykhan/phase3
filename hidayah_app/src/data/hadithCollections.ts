@@ -62,7 +62,7 @@ export const HADITH_COLLECTIONS: HadithCollection[] = [
     color: '#E8895A',
   },
   {
-    id: 'eng-nawawi40',
+    id: 'eng-nawawi',
     name: "Imam an-Nawawi's 40 Hadith",
     arabicName: 'الأربعون النووية',
     description: 'A famous collection of 42 foundational hadiths. By Imam an-Nawawi (1233–1277 CE).',
@@ -70,7 +70,7 @@ export const HADITH_COLLECTIONS: HadithCollection[] = [
     color: '#E85A8B',
   },
   {
-    id: 'eng-qudsi40',
+    id: 'eng-qudsi',
     name: '40 Hadith Qudsi',
     arabicName: 'الأحاديث القدسية',
     description: '40 divine sayings — hadiths where the Prophet ﷺ relays the words of Allah directly.',
