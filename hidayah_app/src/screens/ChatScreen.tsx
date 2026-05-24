@@ -407,7 +407,7 @@ function TypingIndicator() {
 }
 
 export default function ChatScreen({ route, navigation }: any) {
-  const { mood = 'general', sessionId: initialSession, initialStory } = route.params || {};
+  const { mood = 'general', sessionId: initialSession, initialStory, initialVerse } = route.params || {};
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -423,7 +423,20 @@ export default function ChatScreen({ route, navigation }: any) {
 
   useEffect(() => {
     if (messages.length === 0) {
-      if (initialStory) {
+      if (initialVerse) {
+        // Opened from VerseDetail — show the verse, then auto-ask the AI
+        // to give a full exposition (asbab al-nuzul, word meanings, lessons).
+        setMessages([{
+          id: Date.now().toString(),
+          role: 'ai',
+          text: `Let me share what I know about ${initialVerse.reference}. One moment — gathering the context, occasion of revelation, word meanings, and lessons…`,
+          timestamp: new Date(),
+          supplementary: { verse: initialVerse },
+        }]);
+        setStage(4);
+        // Auto-fire the deep-explanation request after first render
+        setTimeout(() => autoFireVerseExposition(), 600);
+      } else if (initialStory) {
         // Opened from Library — show the story immediately as the first message
         setMessages([{
           id: Date.now().toString(),
@@ -458,6 +471,58 @@ export default function ChatScreen({ route, navigation }: any) {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), delay);
   }, []);
 
+  // Build the hidden context prefix that wraps the user's message so the
+  // backend (and Gemini) has all the verse data without showing it in chat.
+  function buildVerseContext(): string | null {
+    if (!initialVerse) return null;
+    const parts = [
+      `Asked about verse ${initialVerse.reference}.`,
+      `Surah: ${initialVerse.surah_name}.`,
+      `Arabic: "${initialVerse.arabic}".`,
+      `Translation: "${initialVerse.translation}".`,
+    ];
+    if (initialVerse.tafsir) parts.push(`Tafsir snippet: "${initialVerse.tafsir}".`);
+    if (initialVerse.themes) parts.push(`Themes: ${initialVerse.themes}.`);
+    return `[Context: ${parts.join(' ')} The user is now asking:]`;
+  }
+
+  // Triggered on mount when the chat was opened from a verse — silently
+  // asks for the full exposition so the user sees a rich answer immediately.
+  const autoFireVerseExposition = useCallback(async () => {
+    if (!initialVerse) return;
+    setIsLoading(true);
+    try {
+      const ctx = buildVerseContext();
+      const prompt = `Give me a complete explanation of this verse. Cover:
+1) The occasion of revelation (asbab al-nuzul) — when and why it was revealed.
+2) The historical context — what was happening at the time.
+3) Word-by-word meaning of the key Arabic terms.
+4) The core lesson or guidance.
+5) How this applies to daily life today.
+Be detailed but readable. End by inviting me to ask any follow-up questions.`;
+      const messageToSend = `${ctx} ${prompt}`;
+      const response = await api.chat(messageToSend, undefined, mood, 4);
+      setSessionId(response.session_id);
+      setStage(response.stage);
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'ai',
+        text: response.text || 'Here is what I can share about this verse.',
+        timestamp: new Date(),
+        supplementary: response.supplementary,
+      }]);
+    } catch {
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'ai',
+        text: "I couldn't fetch the deeper exposition right now. You can still ask me anything about this verse.",
+        timestamp: new Date(),
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [initialVerse, mood]);
+
   useEffect(() => {
     scrollToBottom(100);
   }, [isLoading]);
@@ -482,12 +547,16 @@ export default function ChatScreen({ route, navigation }: any) {
     setIsLoading(true);
 
     try {
-      // If this is the first user message on a library-opened chat, inject the
-      // story context so the backend can give a specific, contextual reply
-      const startStage = initialStory && !sessionId ? 4 : undefined;
-      const messageToSend = (initialStory && !sessionId)
-        ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
-        : text;
+      // If this chat was opened from a verse / story, prefix each user message
+      // with a hidden context block so Gemini (and the local fallback) replies
+      // about THAT specific verse / story instead of jumping to a random one.
+      const verseCtx = buildVerseContext();
+      const startStage = (initialStory || initialVerse) && !sessionId ? 4 : undefined;
+      const messageToSend = verseCtx
+        ? `${verseCtx} ${text}`
+        : (initialStory && !sessionId)
+          ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
+          : text;
       const response = await api.chat(messageToSend, sessionId, mood, startStage);
       setSessionId(response.session_id);
       setStage(response.stage);
@@ -542,10 +611,13 @@ export default function ChatScreen({ route, navigation }: any) {
       setMessages(prev => [...prev, userMsg]);
       setIsLoading(true);
 
-      const startStage = initialStory && !sessionId ? 4 : undefined;
-      const messageToSend = (initialStory && !sessionId)
-        ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
-        : text;
+      const verseCtx = buildVerseContext();
+      const startStage = (initialStory || initialVerse) && !sessionId ? 4 : undefined;
+      const messageToSend = verseCtx
+        ? `${verseCtx} ${text}`
+        : (initialStory && !sessionId)
+          ? `[Context: We just read the story of ${initialStory.title}. Story: "${initialStory.story}" Lesson: "${initialStory.lesson}". The user is now asking:] ${text}`
+          : text;
 
       api.chat(messageToSend, sessionId, mood, startStage).then(response => {
         setSessionId(response.session_id);

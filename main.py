@@ -1974,9 +1974,50 @@ def build_fallback_response(message: str, mood: str, stage: int, session: dict) 
         )
 
     else:
+        # Check if this is a verse-context injection (user tapped
+        # "Talk to Hidayah AI about this verse" on VerseDetailScreen)
+        VERSE_MARKER = "[Context: Asked about verse "
+        if VERSE_MARKER in message:
+            try:
+                ref = message.split(VERSE_MARKER)[1].split(".")[0].strip()
+                surah = message.split("Surah: ")[1].split(".")[0].strip() if "Surah: " in message else ""
+                arabic = message.split('Arabic: "')[1].split('".')[0] if 'Arabic: "' in message else ""
+                translation = message.split('Translation: "')[1].split('".')[0] if 'Translation: "' in message else ""
+                tafsir = message.split('Tafsir snippet: "')[1].split('".')[0] if 'Tafsir snippet: "' in message else ""
+                themes = message.split("Themes: ")[1].split(".")[0].strip() if "Themes: " in message else ""
+                user_q = message.split("The user is now asking:] ")[-1].strip() if "The user is now asking:" in message else ""
+            except Exception:
+                ref = surah = arabic = translation = tafsir = themes = user_q = ""
+
+            text = (
+                f"Let's explore {ref} together. 📖\n\n"
+                f"**The verse**\n{arabic}\n\n"
+                f"_{translation}_\n\n"
+                f"━━━━━━━━━━━━━━━\n\n"
+                f"**Surah {surah}**\n"
+                f"This verse sits within the larger flow of Surah {surah} — a surah that revealed Allah's guidance to the Prophet ﷺ and the early Muslim community during their formative years. "
+                f"Understanding the surah's overall theme deepens the meaning of every verse inside it.\n\n"
+            )
+            if tafsir:
+                text += f"**Classical commentary (tafsir)**\n{tafsir}\n\n━━━━━━━━━━━━━━━\n\n"
+            if themes:
+                text += f"**Themes this verse touches on:** {themes}.\n\n"
+            text += (
+                f"**Key reflections**\n"
+                f"• Every word in the Qur'an is chosen with perfect wisdom — slow down and let each phrase settle in your heart.\n"
+                f"• Verses like this one were revealed to address a real moment, a real struggle, a real human heart. They still speak to ours today.\n"
+                f"• Ask yourself: where in my life right now is this verse meeting me?\n\n"
+                f"━━━━━━━━━━━━━━━\n\n"
+                f"What part would you like to go deeper on? You can ask me:\n"
+                f"• When this verse was revealed and the historical context (asbab al-nuzul)\n"
+                f"• The meaning of specific Arabic words\n"
+                f"• How early Muslims understood and lived this verse\n"
+                f"• How to apply it in your daily life today 💚"
+            )
+
         # Check if this is a library story context injection
-        CONTEXT_MARKER = "[Context: We just read the story of "
-        if CONTEXT_MARKER in message:
+        elif "[Context: We just read the story of " in message:
+            CONTEXT_MARKER = "[Context: We just read the story of "
             try:
                 title = message.split(CONTEXT_MARKER)[1].split(".")[0].strip()
                 story_text = message.split('Story: "')[1].split('" Lesson:')[0] if 'Story: "' in message else ""
@@ -2099,7 +2140,8 @@ async def chat(request: Request, req: ChatRequest, user: dict = Depends(require_
                 supplementary["goal"] = random.choice(GOALS.get(key, GOALS["default"]))
             else:
                 key = normalize_mood(mood)
-                if "[Context: We just read the story of" not in safe_message:
+                if ("[Context: We just read the story of" not in safe_message
+                        and "[Context: Asked about verse " not in safe_message):
                     content_type = detect_content_request(safe_message)
                     if content_type == "verse":
                         verse = get_verse_for_mood(mood)
