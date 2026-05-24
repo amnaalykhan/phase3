@@ -38,6 +38,7 @@ import ZakatScreen from '../screens/ZakatScreen';
 import HadithCollectionsScreen from '../screens/HadithCollectionsScreen';
 import HadithBooksScreen from '../screens/HadithBooksScreen';
 import HadithListScreen from '../screens/HadithListScreen';
+import MosquesScreen from '../screens/MosquesScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -65,6 +66,7 @@ export type RootStackParamList = {
   HadithCollections: undefined;
   HadithBooks: { collection: any };
   HadithList: { collection: any; sectionId: string; sectionName: string };
+  Mosques: undefined;
   Profile: undefined;
 };
 
@@ -147,6 +149,7 @@ export default function AppNavigator() {
         <Stack.Screen name="HadithCollections" component={HadithCollectionsScreen} />
         <Stack.Screen name="HadithBooks" component={HadithBooksScreen} />
         <Stack.Screen name="HadithList" component={HadithListScreen} />
+        <Stack.Screen name="Mosques" component={MosquesScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>

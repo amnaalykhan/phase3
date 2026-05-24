@@ -16,11 +16,18 @@ An Islamic emotional and spiritual guidance companion — provides Quranic verse
 You'll need **two terminal tabs**: one for the backend, one for Expo. Both
 stay running while you test on your phone.
 
-### 1. One-time setup (5 min)
+> ⚠️ **Use exactly one clone, in one place.** Cloning twice (e.g. once
+> under `~/Desktop/hidayah_AI` and again under `~/hidayah-ai`) causes
+> hours of debugging when you accidentally run the backend or Expo
+> from the wrong copy. Pick one path and stick with it.
+
+### 1. One-time setup (~5 min)
+
+Below uses `~/hidayah-ai` as the clone path — substitute your own.
 
 ```bash
-git clone https://github.com/amnaalykhan/hidayah-ai.git
-cd hidayah-ai
+git clone https://github.com/amnaalykhan/hidayah-ai.git ~/hidayah-ai
+cd ~/hidayah-ai
 
 # --- Backend (Python 3.9+) ---------------------------------------------
 python3 -m venv venv
@@ -48,6 +55,11 @@ EOF
 
 > The `.env` file is gitignored. Generate a fresh `JWT_SECRET` per
 > environment (laptop vs. production).
+>
+> The Quran database (`hidayah.db`, 5.9 MB with all 6,236 verses) is
+> committed to the repo, so a fresh clone already has full Quran data.
+> You do **not** need to run `seed_db.py` for normal use — it only
+> seeds ~50 sample verses for schema testing.
 
 ### 2. Start the backend — Terminal 1
 
