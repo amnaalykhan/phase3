@@ -1743,7 +1743,9 @@ def get_daily_guidance(request: Request):
 # ── AI Chat ───────────────────────────────────────────────────────────────────
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=1000)
+    # 4000 covers user prose + the hidden context-injection prefix used by
+    # the verse / story flows (which embeds Arabic, translation, tafsir).
+    message: str = Field(..., min_length=1, max_length=4000)
     session_id: Optional[str] = Field(None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     mood: Optional[str] = Field(None, max_length=50)
     start_stage: Optional[int] = Field(None, ge=1, le=5)
