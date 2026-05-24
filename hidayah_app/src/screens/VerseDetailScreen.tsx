@@ -92,11 +92,13 @@ export default function VerseDetailScreen({ route, navigation }: any) {
                 reference: verse.reference || `Qur'an ${verse.surah_number}:${verse.ayah_number}`,
                 surah_name: verse.surah_name_english,
                 surah_arabic: verse.surah_name_arabic,
+                surah_number: verse.surah_number,
                 ayah_number: verse.ayah_number,
                 arabic: verse.arabic_text,
                 translation: verse.english_translation,
                 tafsir: verse.tafsir_snippet,
                 themes: Array.isArray(verse.tags) ? verse.tags.join(', ') : undefined,
+                audio_url: verse.audio_url,
               },
             })}
           >
