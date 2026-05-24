@@ -45,12 +45,14 @@ const SECTIONS: Section[] = [
       { label: 'Fasting',   icon: '🌙', screen: 'Fasting',   color: '#C9A84C' },
       { label: 'Journal',   icon: '📝', screen: 'Journal',   color: '#4AE87A' },
       { label: 'Bookmarks', icon: '🔖', screen: 'Bookmarks', color: '#E85A8B' },
+      { label: 'Zakat',     icon: '💰', screen: 'Zakat',     color: '#E8D85A' },
     ],
   },
   {
     title: 'Settings',
     tiles: [
       { label: 'Notifications',   icon: '🔔', screen: 'Notifications',   color: '#E8895A' },
+      { label: 'Reciter',         icon: '🎙️', screen: 'AudioSettings',   color: '#5AE8C9' },
       { label: 'Location',        icon: '📍', screen: 'Location',        color: '#5AE8C9' },
       { label: 'Prayer Settings', icon: '⚙️', screen: 'PrayerSettings',  color: '#A8C4B0' },
       { label: 'Profile',         icon: '👤', screen: 'Profile',         color: '#8B5AE8' },
