@@ -24,20 +24,49 @@ export const BASE_URL = resolveBaseUrl();
 
 const REQUEST_TIMEOUT_MS = 15000;
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+// Lazy import to avoid circular dep (auth.ts imports BASE_URL from this file).
+async function authHeader(): Promise<Record<string, string>> {
+  try {
+    const { ensureToken } = await import('../utils/auth');
+    const token = await ensureToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+async function doFetch(path: string, options?: RequestInit, attachAuth = true): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(`${BASE_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json' },
+    const auth = attachAuth ? await authHeader() : {};
+    return await fetch(`${BASE_URL}${path}`, {
+      headers: { 'Content-Type': 'application/json', ...auth },
       signal: controller.signal,
       ...options,
+      // re-merge headers so caller-provided headers win over defaults
+      ...(options?.headers ? { headers: { 'Content-Type': 'application/json', ...auth, ...options.headers } } : {}),
     });
-    if (!res.ok) throw new Error(`API error ${res.status}`);
-    return res.json();
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  let res = await doFetch(path, options);
+
+  // If the access token was revoked (e.g. backend restarted and wiped
+  // the in-memory user table), re-register and retry once.
+  if (res.status === 401) {
+    try {
+      const { resetAuth } = await import('../utils/auth');
+      await resetAuth();
+      res = await doFetch(path, options);
+    } catch {}
+  }
+
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  return res.json();
 }
 
 export const api = {
