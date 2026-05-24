@@ -32,11 +32,12 @@ const SECTIONS: Section[] = [
   {
     title: 'Knowledge',
     tiles: [
-      { label: '99 Names',   icon: '✨', screen: 'Names',      color: '#C9A84C' },
-      { label: 'Prophets',   icon: '🌟', screen: 'Prophets',   color: '#E8895A' },
-      { label: 'Companions', icon: '👥', screen: 'Companions', color: '#8B5AE8' },
-      { label: 'Seerah',     icon: '📜', screen: 'Seerah',     color: '#5A9BE8' },
-      { label: 'Hajj & Umrah', icon: '🕋', screen: 'Hajj',     color: '#4A7FA5' },
+      { label: '99 Names',   icon: '✨', screen: 'Names',             color: '#C9A84C' },
+      { label: 'Hadith',     icon: '📜', screen: 'HadithCollections', color: '#4AE87A' },
+      { label: 'Prophets',   icon: '🌟', screen: 'Prophets',          color: '#E8895A' },
+      { label: 'Companions', icon: '👥', screen: 'Companions',        color: '#8B5AE8' },
+      { label: 'Seerah',     icon: '📖', screen: 'Seerah',            color: '#5A9BE8' },
+      { label: 'Hajj & Umrah', icon: '🕋', screen: 'Hajj',            color: '#4A7FA5' },
     ],
   },
   {
