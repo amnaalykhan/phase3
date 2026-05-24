@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 .env
 *.db
+# Keep the canonical Quran database in the repo so fresh clones work
+# out of the box (6,236 verses, 5.9MB, way under GitHub's 100MB cap).
+!hidayah.db
 hidayah_app/node_modules/
 hidayah_app/.expo/
 hidayah_app/dist/
