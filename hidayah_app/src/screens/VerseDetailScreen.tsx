@@ -86,7 +86,19 @@ export default function VerseDetailScreen({ route, navigation }: any) {
           {/* Chat CTA */}
           <TouchableOpacity
             style={styles.chatCta}
-            onPress={() => navigation.navigate('Chat', { mood: verse.emotion_list?.[0]?.toLowerCase() || 'general' })}
+            onPress={() => navigation.navigate('Chat', {
+              mood: verse.emotion_list?.[0]?.toLowerCase() || 'general',
+              initialVerse: {
+                reference: verse.reference || `Qur'an ${verse.surah_number}:${verse.ayah_number}`,
+                surah_name: verse.surah_name_english,
+                surah_arabic: verse.surah_name_arabic,
+                ayah_number: verse.ayah_number,
+                arabic: verse.arabic_text,
+                translation: verse.english_translation,
+                tafsir: verse.tafsir_snippet,
+                themes: Array.isArray(verse.tags) ? verse.tags.join(', ') : undefined,
+              },
+            })}
           >
             <LinearGradient
               colors={[colors.gold, colors.goldLight]}
