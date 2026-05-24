@@ -151,26 +151,63 @@ function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafa
   const [playing, setPlaying] = useState(false);
   const anim = useRef(new Animated.Value(0)).current;
   const bars = [0.4, 0.7, 1.0, 0.6, 0.85, 0.5, 0.9, 0.45, 0.75, 0.55, 0.95, 0.65];
-  const audioRef = useRef<any>(null);
+  const webAudioRef = useRef<HTMLAudioElement | null>(null);
+  const nativeSoundRef = useRef<any>(null);
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
+      if (webAudioRef.current) {
+        webAudioRef.current.pause();
+        webAudioRef.current = null;
+      }
+      if (nativeSoundRef.current) {
+        nativeSoundRef.current.unloadAsync?.().catch(() => {});
+        nativeSoundRef.current = null;
       }
     };
   }, []);
 
   useEffect(() => {
-    if (playing) {
-      if (Platform.OS === 'web' && audioUrl) {
-        if (!audioRef.current) {
-          audioRef.current = new (window as any).Audio(audioUrl);
-          audioRef.current.onended = () => setPlaying(false);
+    let cancelled = false;
+
+    async function start() {
+      if (!audioUrl) { setPlaying(false); return; }
+      try {
+        if (Platform.OS === 'web') {
+          if (!webAudioRef.current) {
+            webAudioRef.current = new window.Audio(audioUrl);
+            webAudioRef.current.onended = () => setPlaying(false);
+            webAudioRef.current.onerror = () => setPlaying(false);
+          }
+          await webAudioRef.current.play();
+        } else {
+          // Lazy-load expo-av so the web bundle stays slim
+          const { Audio } = await import('expo-av');
+          if (cancelled) return;
+          if (!nativeSoundRef.current) {
+            const { sound } = await Audio.Sound.createAsync({ uri: audioUrl });
+            if (cancelled) { sound.unloadAsync().catch(() => {}); return; }
+            nativeSoundRef.current = sound;
+            sound.setOnPlaybackStatusUpdate((s: any) => {
+              if (s.didJustFinish) setPlaying(false);
+            });
+          }
+          await nativeSoundRef.current.playAsync();
         }
-        audioRef.current.play().catch(() => setPlaying(false));
+      } catch {
+        setPlaying(false);
       }
+    }
+
+    async function stop() {
+      if (webAudioRef.current) webAudioRef.current.pause();
+      if (nativeSoundRef.current) {
+        try { await nativeSoundRef.current.pauseAsync(); } catch {}
+      }
+    }
+
+    if (playing) {
+      start();
       Animated.loop(
         Animated.sequence([
           Animated.timing(anim, { toValue: 1, duration: 600, useNativeDriver: true }),
@@ -178,13 +215,13 @@ function AudioCard({ label = 'Audio Recitation', reciter = 'Mishary Rashid Alafa
         ])
       ).start();
     } else {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      stop();
       anim.stopAnimation();
       anim.setValue(0);
     }
-  }, [playing]);
+
+    return () => { cancelled = true; };
+  }, [playing, audioUrl]);
 
   return (
     <View style={styles.audioCard}>
@@ -507,15 +544,20 @@ Be detailed but readable. End by inviting me to ask any follow-up questions.`;
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'ai',
-        text: response.text || 'Here is what I can share about this verse.',
+        text: response.message || response.text || 'Here is what I can share about this verse.',
         timestamp: new Date(),
         supplementary: response.supplementary,
       }]);
-    } catch {
+    } catch (err: any) {
+      const reason = err?.message || 'unknown error';
+      console.warn('[autoFireVerseExposition] failed:', reason);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'ai',
-        text: "I couldn't fetch the deeper exposition right now. You can still ask me anything about this verse.",
+        text:
+          `I couldn't reach the AI server just now (${reason}). ` +
+          `You can still ask me anything about this verse — type your question below ` +
+          `and I'll try again.`,
         timestamp: new Date(),
       }]);
     } finally {
