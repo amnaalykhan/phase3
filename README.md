@@ -105,7 +105,8 @@ You'll see a QR code appear in the terminal. **Leave this running.**
 | `ModuleNotFoundError: No module named 'pyotp'` | venv missing deps. Run `source venv/bin/activate && pip install -r requirements.txt` |
 | `PluginError: Failed to resolve plugin for module "expo-secure-store"` | Native module not installed. Run `cd hidayah_app && npx expo install expo-secure-store && npm install` |
 | Phone shows "request timed out" or "could not connect" | Either backend isn't running, or it's only bound to `127.0.0.1`. Restart with `--host 0.0.0.0`. Also confirm phone is on Wi-Fi, not cellular. |
-| Chat says "I'm having trouble connecting" | Backend not reachable. From your laptop: `curl http://<your-lan-ip>:8000/stats` — should return JSON. macOS firewall may need to allow Python on first run. |
+| Chat says "I'm having trouble connecting" | Either the backend is unreachable, the running uvicorn is stale (its `--reload` missed a change — restart manually), or you reset the backend without resetting the app's stored token. The app now auto-registers an anonymous account on first launch and retries once on 401, so this should self-heal — but if it persists, clear the app's data (long-press Expo Go → Clear Cache) and reload. |
+| Library tab empty / Surah pages 500 | Stale uvicorn process. `Ctrl+C` Terminal 1 and re-run `uvicorn main:app --reload --host 0.0.0.0 --port 8000`. Verify with `curl http://localhost:8000/verse/by-mood?mood=anxious&count=1`. |
 | QR works but app shows old screens | In the Expo terminal press `r` to reload. Or shake phone → Reload. |
 | Backend keeps crashing after edit | The crash log is in Terminal 1. The Python traceback bottom line tells you what's missing. |
 
