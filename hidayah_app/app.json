@@ -58,7 +58,8 @@
           "color": "#C9A84C"
         }
       ],
-      "expo-av"
+      "expo-av",
+      "expo-secure-store"
     ]
   }
 }

@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, TextInput, Share, Platform,
+  ActivityIndicator, TextInput, Share, Platform, Modal, ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { Audio } from 'expo-av';
 import { colors, spacing, radius } from '../theme';
 
 import { BASE_URL } from '../api';
+import { buildAyahAudioUrl, RECITERS, Reciter } from '../data/reciters';
+import { getAudioSettings, getSelectedReciter, saveAudioSettings } from '../utils/audioSettings';
 
 interface Verse {
   ayah_number: number;
@@ -29,14 +31,23 @@ export default function SurahScreen({ route, navigation }: any) {
   const [showSearch, setShowSearch] = useState(false);
   const [fontSize, setFontSize] = useState(26);
   const [playingAyah, setPlayingAyah] = useState<number | null>(null);
+  const [reciter, setReciter] = useState<Reciter>(RECITERS[0]);
+  const [showReciterPicker, setShowReciterPicker] = useState(false);
   const soundRef = useRef<Audio.Sound | null>(null);
   const webAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     fetchVerses();
     loadBookmarks();
-    return () => { stopAudio(); };
-  }, []);
+    loadReciter();
+    const unsub = navigation.addListener?.('focus', loadReciter);
+    return () => { stopAudio(); unsub?.(); };
+  }, [navigation]);
+
+  async function loadReciter() {
+    const s = await getAudioSettings();
+    setReciter(getSelectedReciter(s.reciterId));
+  }
 
   async function fetchVerses() {
     try {
@@ -54,7 +65,9 @@ export default function SurahScreen({ route, navigation }: any) {
 
   async function loadBookmarks() {
     try {
-      const stored = await AsyncStorage.getItem('quran_bookmarks');
+      await secureStorage.migrate('quran_bookmarks');
+      await secureStorage.migrate('bookmarks_data');
+      const stored = await secureStorage.getItem('quran_bookmarks');
       if (stored) setBookmarks(new Set(JSON.parse(stored)));
     } catch {}
   }
@@ -64,12 +77,12 @@ export default function SurahScreen({ route, navigation }: any) {
     const updated = new Set(bookmarks);
     if (updated.has(key)) {
       updated.delete(key);
-      const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
+      const bookmarkData = await secureStorage.getItem('bookmarks_data') || '[]';
       const arr = JSON.parse(bookmarkData).filter((b: any) => b.key !== key);
-      await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
+      await secureStorage.setItem('bookmarks_data', JSON.stringify(arr));
     } else {
       updated.add(key);
-      const bookmarkData = await AsyncStorage.getItem('bookmarks_data') || '[]';
+      const bookmarkData = await secureStorage.getItem('bookmarks_data') || '[]';
       const arr = JSON.parse(bookmarkData);
       arr.push({
         type: 'verse', key,
@@ -78,10 +91,10 @@ export default function SurahScreen({ route, navigation }: any) {
         reference: `${surah.name} ${surah.n}:${verse.ayah_number}`,
         savedAt: Date.now(),
       });
-      await AsyncStorage.setItem('bookmarks_data', JSON.stringify(arr));
+      await secureStorage.setItem('bookmarks_data', JSON.stringify(arr));
     }
     setBookmarks(updated);
-    await AsyncStorage.setItem('quran_bookmarks', JSON.stringify([...updated]));
+    await secureStorage.setItem('quran_bookmarks', JSON.stringify([...updated]));
   }
 
   async function shareVerse(verse: Verse) {
@@ -105,22 +118,23 @@ export default function SurahScreen({ route, navigation }: any) {
   }
 
   async function playAyah(verse: Verse) {
-    if (!verse.audio_url) return;
     if (playingAyah === verse.ayah_number) {
       await stopAudio();
       return;
     }
     await stopAudio();
     setPlayingAyah(verse.ayah_number);
+    // Use the selected reciter's URL instead of the backend's default audio_url.
+    const url = buildAyahAudioUrl(reciter, surah.n, verse.ayah_number);
     try {
       if (Platform.OS === 'web') {
-        const audio = new window.Audio(verse.audio_url);
+        const audio = new window.Audio(url);
         webAudioRef.current = audio;
         audio.onended = () => setPlayingAyah(null);
         audio.onerror = () => setPlayingAyah(null);
         await audio.play();
       } else {
-        const { sound } = await Audio.Sound.createAsync({ uri: verse.audio_url });
+        const { sound } = await Audio.Sound.createAsync({ uri: url });
         soundRef.current = sound;
         sound.setOnPlaybackStatusUpdate((status: any) => {
           if (status.didJustFinish) setPlayingAyah(null);
@@ -150,15 +164,13 @@ export default function SurahScreen({ route, navigation }: any) {
             <Text style={styles.ayahNumber}>{item.ayah_number}</Text>
           </View>
           <View style={styles.verseActions}>
-            {item.audio_url && (
-              <TouchableOpacity onPress={() => playAyah(item)} style={styles.actionBtn}>
-                <Ionicons
-                  name={isPlaying ? 'pause-circle' : 'play-circle'}
-                  size={22}
-                  color={isPlaying ? colors.gold : colors.textSecondary}
-                />
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity onPress={() => playAyah(item)} style={styles.actionBtn}>
+              <Ionicons
+                name={isPlaying ? 'pause-circle' : 'play-circle'}
+                size={22}
+                color={isPlaying ? colors.gold : colors.textSecondary}
+              />
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => toggleBookmark(item)} style={styles.actionBtn}>
               <Ionicons
                 name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -188,6 +200,9 @@ export default function SurahScreen({ route, navigation }: any) {
           <Text style={styles.surahSub}>{surah.arabic} · {surah.verses} verses</Text>
         </View>
         <View style={styles.headerActions}>
+          <TouchableOpacity onPress={() => setShowReciterPicker(true)} style={styles.actionBtn}>
+            <Ionicons name="musical-notes-outline" size={20} color={colors.gold} />
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => setShowSearch(!showSearch)} style={styles.actionBtn}>
             <Ionicons name="search" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -198,6 +213,13 @@ export default function SurahScreen({ route, navigation }: any) {
             <Text style={styles.fontSizeBtn}>Aa</Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      <View style={styles.reciterBanner}>
+        <Ionicons name="mic-outline" size={12} color={colors.textMuted} />
+        <Text style={styles.reciterBannerText} numberOfLines={1}>
+          Reciter: <Text style={styles.reciterBannerName}>{reciter.name}</Text>
+        </Text>
       </View>
 
       <View style={styles.infoBanner}>
@@ -262,6 +284,50 @@ export default function SurahScreen({ route, navigation }: any) {
             }
           />
         )}
+
+        {/* Reciter picker modal */}
+        <Modal visible={showReciterPicker} animationType="slide" transparent>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalSheet}>
+              <View style={styles.modalHandle} />
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Choose Reciter</Text>
+                <TouchableOpacity onPress={() => setShowReciterPicker(false)}>
+                  <Ionicons name="close" size={22} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {RECITERS.map(r => {
+                  const isSelected = r.id === reciter.id;
+                  return (
+                    <TouchableOpacity
+                      key={r.id}
+                      style={[styles.reciterRow, isSelected && styles.reciterRowActive]}
+                      onPress={async () => {
+                        await stopAudio();
+                        await saveAudioSettings({ reciterId: r.id });
+                        setReciter(r);
+                        setShowReciterPicker(false);
+                      }}
+                    >
+                      <View style={[styles.reciterIcon, isSelected && styles.reciterIconActive]}>
+                        <Ionicons
+                          name={isSelected ? 'checkmark' : 'mic'}
+                          size={16}
+                          color={isSelected ? colors.bg : colors.gold}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.reciterName, isSelected && styles.reciterNameActive]}>{r.name}</Text>
+                        <Text style={styles.reciterArabic}>{r.arabicName} · {r.style}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -324,4 +390,36 @@ const styles = StyleSheet.create({
   },
   retryText: { color: colors.bg, fontWeight: '700' },
   emptyText: { textAlign: 'center', color: colors.textMuted, marginTop: 40 },
+  reciterBanner: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 3,
+    marginBottom: spacing.sm,
+    borderRadius: radius.full, backgroundColor: colors.bgCard,
+    borderWidth: 1, borderColor: colors.border,
+  },
+  reciterBannerText: { fontSize: 11, color: colors.textMuted },
+  reciterBannerName: { color: colors.gold, fontWeight: '600' },
+  modalOverlay: { flex: 1, backgroundColor: '#00000088', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: '#0D2015', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    padding: spacing.lg, maxHeight: '80%',
+  },
+  modalHandle: { width: 40, height: 4, backgroundColor: colors.border, borderRadius: 2, alignSelf: 'center', marginBottom: spacing.sm },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  reciterRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    padding: spacing.sm + 2, borderRadius: radius.md, marginBottom: 6,
+    backgroundColor: colors.bgCard, borderWidth: 1, borderColor: colors.border,
+  },
+  reciterRowActive: { borderColor: colors.gold, backgroundColor: colors.gold + '15' },
+  reciterIcon: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.gold + '22', borderWidth: 1, borderColor: colors.gold + '55',
+  },
+  reciterIconActive: { backgroundColor: colors.gold, borderColor: colors.gold },
+  reciterName: { fontSize: 14, color: colors.textPrimary, fontWeight: '600' },
+  reciterNameActive: { color: colors.gold, fontWeight: '700' },
+  reciterArabic: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
 });

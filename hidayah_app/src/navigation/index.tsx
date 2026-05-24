@@ -33,6 +33,8 @@ import HijriCalendarScreen from '../screens/HijriCalendarScreen';
 import LocationScreen from '../screens/LocationScreen';
 import PrayerSettingsScreen from '../screens/PrayerSettingsScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
+import AudioSettingsScreen from '../screens/AudioSettingsScreen';
+import ZakatScreen from '../screens/ZakatScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -55,6 +57,8 @@ export type RootStackParamList = {
   Location: undefined;
   PrayerSettings: undefined;
   Notifications: undefined;
+  AudioSettings: undefined;
+  Zakat: undefined;
   Profile: undefined;
 };
 
@@ -72,9 +76,9 @@ const Tab = createBottomTabNavigator<TabParamList>();
 function TabNavigator() {
   return (
     <Tab.Navigator
-      sceneContainerStyle={{ flex: 1, backgroundColor: '#0A1F12' }}
       screenOptions={({ route }) => ({
         headerShown: false,
+        sceneStyle: { flex: 1, backgroundColor: '#0A1F12' },
         tabBarStyle: {
           backgroundColor: '#0D2015',
           borderTopColor: colors.border,
@@ -132,6 +136,8 @@ export default function AppNavigator() {
         <Stack.Screen name="Location" component={LocationScreen} />
         <Stack.Screen name="PrayerSettings" component={PrayerSettingsScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="AudioSettings" component={AudioSettingsScreen} />
+        <Stack.Screen name="Zakat" component={ZakatScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>

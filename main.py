@@ -3,28 +3,347 @@ Hidayah AI — Backend API
 FastAPI server: Quran verses (SQLite), Hadith, Sahaba stories, Duas, Gemini AI chat
 """
 
-from fastapi import FastAPI, Query, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+import logging
+import re
+import time
 import sqlite3, random, json, os, uuid
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from enum import Enum
 from typing import Optional
+
+import pyotp
+from fastapi import FastAPI, Query, HTTPException, Request, Depends, status, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from pydantic import BaseModel, Field, EmailStr
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 from dotenv import load_dotenv
 
 load_dotenv()
 
+# ── Logging ───────────────────────────────────────────────────────────────────
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("hidayah_api")
+
+# ── App & rate limiter ────────────────────────────────────────────────────────
+
+limiter = Limiter(key_func=get_remote_address, default_limits=["200/hour"])
+
 app = FastAPI(title="Hidayah AI API", version="2.0.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:8081").split(",")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
-DB_PATH = "hidayah.db"
 
-# In-memory session store: session_id -> {stage, history}
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+    return response
+
+
+@app.middleware("http")
+async def abuse_detection(request: Request, call_next):
+    ip = request.client.host if request.client else "unknown"
+    try:
+        _detect_abuse(ip)
+    except HTTPException as e:
+        return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+    return await call_next(request)
+
+
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hidayah.db")
+
+# ── Auth configuration ────────────────────────────────────────────────────────
+
+JWT_SECRET = os.getenv("JWT_SECRET", "")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET env var must be set")
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+# ── Brute-force / lockout config ──────────────────────────────────────────────
+
+LOGIN_MAX_ATTEMPTS  = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCKOUT_SECS  = int(os.getenv("LOGIN_LOCKOUT_SECS", "900"))   # 15 min
+REVOKED_TOKEN_TTL   = int(os.getenv("REVOKED_TOKEN_TTL_SECS", "86400"))  # 1 day
+
+# email -> {"count": int, "locked_until": float}
+_login_attempts: dict[str, dict] = defaultdict(lambda: {"count": 0, "locked_until": 0.0})
+
+# jti -> expiry timestamp (for TTL-based cleanup of revoked tokens)
+REVOKED_TOKENS: dict[str, float] = {}
+
+# ip -> [timestamps] for abuse detection (sliding window)
+_ip_request_log: dict[str, list] = defaultdict(list)
+IP_ABUSE_WINDOW_SECS = 60
+IP_ABUSE_MAX_REQUESTS = 300   # >300 req/min from one IP → suspect
+
+
+def _check_lockout(email: str) -> None:
+    state = _login_attempts[email]
+    if state["locked_until"] > time.time():
+        wait = int(state["locked_until"] - time.time())
+        logger.warning("lockout | email=%s wait=%ds", email, wait)
+        raise HTTPException(429, f"Account locked. Try again in {wait} seconds.")
+
+
+def _record_login_failure(email: str) -> None:
+    state = _login_attempts[email]
+    state["count"] += 1
+    if state["count"] >= LOGIN_MAX_ATTEMPTS:
+        state["locked_until"] = time.time() + LOGIN_LOCKOUT_SECS
+        state["count"] = 0
+        logger.warning("account_locked | email=%s duration=%ds", email, LOGIN_LOCKOUT_SECS)
+
+
+def _reset_login_attempts(email: str) -> None:
+    _login_attempts[email] = {"count": 0, "locked_until": 0.0}
+
+
+def _is_revoked(jti: str) -> bool:
+    exp = REVOKED_TOKENS.get(jti)
+    if exp is None:
+        return False
+    if time.time() > exp:
+        del REVOKED_TOKENS[jti]   # lazy cleanup
+        return False
+    return True
+
+
+def _revoke_token(jti: str, exp_timestamp: float) -> None:
+    REVOKED_TOKENS[jti] = exp_timestamp
+
+
+def _detect_abuse(ip: str) -> None:
+    """Sliding-window IP abuse detection — blocks extreme outliers."""
+    now = time.time()
+    window = _ip_request_log[ip]
+    window[:] = [t for t in window if now - t < IP_ABUSE_WINDOW_SECS]
+    window.append(now)
+    if len(window) > IP_ABUSE_MAX_REQUESTS:
+        logger.critical("abuse_detected | ip=%s requests=%d window=%ds", ip, len(window), IP_ABUSE_WINDOW_SECS)
+        raise HTTPException(429, "Too many requests. Your IP has been flagged.")
+
+
+def _validate_password_strength(password: str) -> None:
+    """Enforce enterprise password policy."""
+    errors = []
+    if len(password) < 8:
+        errors.append("at least 8 characters")
+    if not re.search(r"[A-Z]", password):
+        errors.append("one uppercase letter")
+    if not re.search(r"[a-z]", password):
+        errors.append("one lowercase letter")
+    if not re.search(r"\d", password):
+        errors.append("one number")
+    if not re.search(r"[!@#$%^&*(),.?\":{}|<>_\-]", password):
+        errors.append("one special character")
+    if errors:
+        raise HTTPException(400, f"Password must contain: {', '.join(errors)}")
+
+# ── RBAC — Roles ──────────────────────────────────────────────────────────────
+
+class Role(str, Enum):
+    GUEST = "guest"    # read-only Islamic content
+    USER  = "user"     # + AI chat
+    ADMIN = "admin"    # + stats, all sessions
+
+ROLE_HIERARCHY = {Role.GUEST: 0, Role.USER: 1, Role.ADMIN: 2}
+
+# ── In-memory user store (replace with DB in production) ─────────────────────
+# user_id -> {user_id, email, hashed_password, role, created_at, is_active,
+#             mfa_enabled, mfa_secret}
+
+USERS: dict[str, dict] = {}
+USERS_BY_EMAIL: dict[str, str] = {}  # email -> user_id
+
+# ── Session store ─────────────────────────────────────────────────────────────
+
+SESSION_TTL = 60 * 60 * 24  # 24 hours
+
+# session_id -> {stage, history, mood, user_id, created_at, last_accessed}
 SESSIONS: dict = {}
+
+
+# ── Auth helpers ──────────────────────────────────────────────────────────────
+
+def _hash_password(password: str) -> str:
+    return pwd_context.hash(password)
+
+
+def _verify_password(plain: str, hashed: str) -> bool:
+    return pwd_context.verify(plain, hashed)
+
+
+def _create_token(data: dict, expires_delta: timedelta, token_type: str) -> str:
+    payload = data.copy()
+    payload.update({
+        "exp": datetime.now(timezone.utc) + expires_delta,
+        "iat": datetime.now(timezone.utc),
+        "jti": str(uuid.uuid4()),
+        "type": token_type,
+    })
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def _create_access_token(user_id: str, role: str) -> str:
+    return _create_token(
+        {"sub": user_id, "role": role},
+        timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        "access",
+    )
+
+
+def _create_refresh_token(user_id: str) -> str:
+    return _create_token(
+        {"sub": user_id},
+        timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        "refresh",
+    )
+
+
+def _decode_token(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if _is_revoked(payload.get("jti", "")):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token has been revoked")
+        return payload
+    except JWTError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
+
+
+# ── Auth dependencies ─────────────────────────────────────────────────────────
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> dict:
+    if not credentials:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
+    payload = _decode_token(credentials.credentials)
+    if payload.get("type") != "access":
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token type")
+    user_id = payload.get("sub")
+    user = USERS.get(user_id)
+    if not user or not user.get("is_active"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found or deactivated")
+    logger.info("auth | user=%s role=%s path=request", user_id, user["role"])
+    return user
+
+
+def require_role(minimum_role: Role):
+    """Dependency factory: rejects users below the minimum role level."""
+    def _check(user: dict = Depends(get_current_user)) -> dict:
+        user_level = ROLE_HIERARCHY.get(Role(user["role"]), -1)
+        required_level = ROLE_HIERARCHY[minimum_role]
+        if user_level < required_level:
+            logger.warning("authz | user=%s role=%s denied minimum=%s", user["user_id"], user["role"], minimum_role)
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        return user
+    return _check
+
+require_user  = require_role(Role.USER)
+require_admin = require_role(Role.ADMIN)
+
+# Optional auth: returns user dict if token present, else None (for public endpoints)
+def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> Optional[dict]:
+    if not credentials:
+        return None
+    try:
+        return get_current_user(credentials)
+    except HTTPException:
+        return None
+
+
+# ── Session helpers ───────────────────────────────────────────────────────────
+
+def _purge_expired_sessions() -> None:
+    now = time.time()
+    expired = [sid for sid, s in SESSIONS.items() if now - s.get("last_accessed", 0) > SESSION_TTL]
+    for sid in expired:
+        del SESSIONS[sid]
+
+
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+def _validate_session_id(session_id: str) -> None:
+    if not _UUID_RE.match(session_id):
+        raise HTTPException(400, "Invalid session ID")
+
+
+def _assert_session_owner(session_id: str, user: dict) -> dict:
+    """Return session if the requesting user owns it; 404 otherwise (no information leakage)."""
+    _validate_session_id(session_id)
+    session = SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(404, "Session not found")
+    if session.get("user_id") != user["user_id"] and user["role"] != Role.ADMIN:
+        logger.warning("authz | IDOR attempt user=%s on session=%s", user["user_id"], session_id)
+        raise HTTPException(404, "Session not found")
+    return session
+
+
+# ── Input sanitization ────────────────────────────────────────────────────────
+
+def _sanitize_message(message: str) -> str:
+    message = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", message)
+    return message[:1000]
+
+
+# ── Auth request/response models ──────────────────────────────────────────────
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=254)
+    password: str = Field(..., min_length=8, max_length=128)
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=254)
+    password: str = Field(..., min_length=1, max_length=128)
+    totp_code: Optional[str] = Field(None, min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=10)
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    role: str
+    mfa_enabled: bool = False
+
+class MFASetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+    message: str
+
+class MFAVerifyRequest(BaseModel):
+    totp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 MOOD_MAP = {
     "stressed":    ["Fear", "Patience", "Hope", "Comfort"],
@@ -1070,13 +1389,165 @@ def get_content_for_mood(mood: str):
 
 # ── Quran routes (existing) ───────────────────────────────────────────────────
 
+# ── Auth endpoints ────────────────────────────────────────────────────────────
+
+@app.post("/auth/register", response_model=TokenResponse, status_code=201)
+@limiter.limit("5/minute")
+def register(request: Request, body: RegisterRequest):
+    email = body.email.lower().strip()
+    _validate_password_strength(body.password)
+    if email in USERS_BY_EMAIL:
+        raise HTTPException(409, "Email already registered")
+    user_id = str(uuid.uuid4())
+    hashed = _hash_password(body.password)
+    USERS[user_id] = {
+        "user_id": user_id,
+        "email": email,
+        "hashed_password": hashed,
+        "role": Role.USER,
+        "created_at": time.time(),
+        "is_active": True,
+        "mfa_enabled": False,
+        "mfa_secret": None,
+    }
+    USERS_BY_EMAIL[email] = user_id
+    logger.info("register | user=%s email=%s", user_id, email)
+    return TokenResponse(
+        access_token=_create_access_token(user_id, Role.USER),
+        refresh_token=_create_refresh_token(user_id),
+        role=Role.USER,
+        mfa_enabled=False,
+    )
+
+
+@app.post("/auth/login", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def login(request: Request, body: LoginRequest):
+    email = body.email.lower().strip()
+    _check_lockout(email)
+
+    user_id = USERS_BY_EMAIL.get(email)
+    user = USERS.get(user_id) if user_id else None
+    dummy_hash = "$2b$12$KIXiIUDlSFFgPNKa2RO4rucIKJUOPqaJ3gWxdCNzC6U2PQ5OFPaRm"
+    valid = _verify_password(body.password, user["hashed_password"] if user else dummy_hash)
+
+    if not user or not valid or not user.get("is_active"):
+        _record_login_failure(email)
+        logger.warning("login_fail | email=%s", email)
+        raise HTTPException(401, "Invalid credentials")
+
+    # MFA check — required if enabled
+    if user.get("mfa_enabled"):
+        if not body.totp_code:
+            raise HTTPException(401, "MFA code required")
+        totp = pyotp.TOTP(user["mfa_secret"])
+        if not totp.verify(body.totp_code, valid_window=1):
+            _record_login_failure(email)
+            logger.warning("mfa_fail | user=%s", user_id)
+            raise HTTPException(401, "Invalid MFA code")
+
+    _reset_login_attempts(email)
+    logger.info("login | user=%s role=%s mfa=%s", user_id, user["role"], user.get("mfa_enabled"))
+    return TokenResponse(
+        access_token=_create_access_token(user_id, user["role"]),
+        refresh_token=_create_refresh_token(user_id),
+        role=user["role"],
+        mfa_enabled=user.get("mfa_enabled", False),
+    )
+
+
+@app.post("/auth/refresh", response_model=TokenResponse)
+@limiter.limit("20/minute")
+def refresh_token(request: Request, body: RefreshRequest):
+    payload = _decode_token(body.refresh_token)
+    if payload.get("type") != "refresh":
+        raise HTTPException(401, "Invalid token type")
+    user_id = payload.get("sub")
+    user = USERS.get(user_id)
+    if not user or not user.get("is_active"):
+        raise HTTPException(401, "User not found or deactivated")
+    exp = payload.get("exp", time.time() + REVOKED_TOKEN_TTL)
+    _revoke_token(payload["jti"], exp)
+    logger.info("token_refresh | user=%s", user_id)
+    return TokenResponse(
+        access_token=_create_access_token(user_id, user["role"]),
+        refresh_token=_create_refresh_token(user_id),
+        role=user["role"],
+        mfa_enabled=user.get("mfa_enabled", False),
+    )
+
+
+@app.post("/auth/logout", status_code=204)
+def logout(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
+    if credentials:
+        try:
+            payload = _decode_token(credentials.credentials)
+            exp = payload.get("exp", time.time() + REVOKED_TOKEN_TTL)
+            _revoke_token(payload["jti"], exp)
+            logger.info("logout | user=%s", payload.get("sub"))
+        except HTTPException:
+            pass
+
+
+# ── MFA endpoints ─────────────────────────────────────────────────────────────
+
+@app.post("/auth/mfa/setup", response_model=MFASetupResponse)
+@limiter.limit("5/minute")
+def mfa_setup(request: Request, user: dict = Depends(require_user)):
+    if user.get("mfa_enabled"):
+        raise HTTPException(400, "MFA is already enabled")
+    secret = pyotp.random_base32()
+    USERS[user["user_id"]]["mfa_secret"] = secret
+    totp = pyotp.TOTP(secret)
+    uri = totp.provisioning_uri(name=user["email"], issuer_name="Hidayah AI")
+    logger.info("mfa_setup | user=%s", user["user_id"])
+    return MFASetupResponse(
+        secret=secret,
+        otpauth_uri=uri,
+        message="Scan the QR code with your authenticator app, then verify with /auth/mfa/verify to activate MFA.",
+    )
+
+
+@app.post("/auth/mfa/verify", status_code=200)
+@limiter.limit("5/minute")
+def mfa_verify(request: Request, body: MFAVerifyRequest, user: dict = Depends(require_user)):
+    secret = USERS[user["user_id"]].get("mfa_secret")
+    if not secret:
+        raise HTTPException(400, "Run /auth/mfa/setup first")
+    if user.get("mfa_enabled"):
+        raise HTTPException(400, "MFA is already active")
+    totp = pyotp.TOTP(secret)
+    if not totp.verify(body.totp_code, valid_window=1):
+        logger.warning("mfa_verify_fail | user=%s", user["user_id"])
+        raise HTTPException(400, "Invalid TOTP code")
+    USERS[user["user_id"]]["mfa_enabled"] = True
+    logger.info("mfa_enabled | user=%s", user["user_id"])
+    return {"message": "MFA enabled successfully. Future logins will require your authenticator app."}
+
+
+@app.post("/auth/mfa/disable", status_code=200)
+@limiter.limit("5/minute")
+def mfa_disable(request: Request, body: MFAVerifyRequest, user: dict = Depends(require_user)):
+    if not user.get("mfa_enabled"):
+        raise HTTPException(400, "MFA is not enabled")
+    totp = pyotp.TOTP(user["mfa_secret"])
+    if not totp.verify(body.totp_code, valid_window=1):
+        raise HTTPException(400, "Invalid TOTP code")
+    USERS[user["user_id"]]["mfa_enabled"] = False
+    USERS[user["user_id"]]["mfa_secret"] = None
+    logger.info("mfa_disabled | user=%s", user["user_id"])
+    return {"message": "MFA disabled."}
+
+
+# ── Public endpoints ──────────────────────────────────────────────────────────
+
 @app.get("/")
 def root():
     return {"app": "Hidayah AI", "status": "running", "version": "2.0.0"}
 
 
 @app.get("/stats")
-def get_stats():
+def get_stats(user: dict = Depends(require_admin)):
     conn = get_db()
     total = conn.execute("SELECT COUNT(*) FROM verses").fetchone()[0]
     surahs = conn.execute("SELECT COUNT(DISTINCT surah_number) FROM verses").fetchone()[0]
@@ -1087,11 +1558,14 @@ def get_stats():
         "total_surahs": surahs,
         "total_emotions": emotions,
         "mood_mappings": list(MOOD_MAP.keys()),
+        "active_sessions": len(SESSIONS),
+        "registered_users": len(USERS),
     }
 
 
 @app.get("/emotions")
-def list_emotions():
+@limiter.limit("60/minute")
+def list_emotions(request: Request):
     conn = get_db()
     rows = conn.execute(
         "SELECT emotion, COUNT(*) as count FROM verse_emotions GROUP BY emotion ORDER BY count DESC"
@@ -1101,7 +1575,9 @@ def list_emotions():
 
 
 @app.get("/verse/by-emotion")
+@limiter.limit("60/minute")
 def get_verse_by_emotion(
+    request: Request,
     emotion: str = Query(...),
     count: int = Query(1, ge=1, le=10),
     random_pick: bool = Query(True),
@@ -1121,7 +1597,8 @@ def get_verse_by_emotion(
 
 
 @app.get("/verse/curated")
-def get_curated_verse(mood: str = Query("default")):
+@limiter.limit("60/minute")
+def get_curated_verse(request: Request, mood: str = Query("default")):
     """Return a hand-picked, contextually relevant verse for this mood."""
     key = normalize_mood(mood)
     pool = CURATED_VERSES.get(key) or CURATED_VERSES.get("default", [])
@@ -1132,7 +1609,9 @@ def get_curated_verse(mood: str = Query("default")):
 
 
 @app.get("/verse/by-mood")
+@limiter.limit("60/minute")
 def get_verse_by_mood(
+    request: Request,
     mood: str = Query(...),
     count: int = Query(3, ge=1, le=10),
 ):
@@ -1163,7 +1642,8 @@ def get_verse_by_mood(
 
 
 @app.get("/verse/random")
-def get_random_verse():
+@limiter.limit("60/minute")
+def get_random_verse(request: Request):
     conn = get_db()
     row = conn.execute("SELECT * FROM verses ORDER BY RANDOM() LIMIT 1").fetchone()
     conn.close()
@@ -1171,7 +1651,8 @@ def get_random_verse():
 
 
 @app.get("/verse/{surah}/{ayah}")
-def get_specific_verse(surah: int, ayah: int):
+@limiter.limit("60/minute")
+def get_specific_verse(request: Request, surah: int, ayah: int):
     conn = get_db()
     row = conn.execute(
         "SELECT * FROM verses WHERE surah_number=? AND ayah_number=?", (surah, ayah)
@@ -1183,7 +1664,8 @@ def get_specific_verse(surah: int, ayah: int):
 
 
 @app.get("/surah/{surah_number}")
-def get_surah(surah_number: int):
+@limiter.limit("30/minute")
+def get_surah(request: Request, surah_number: int):
     conn = get_db()
     rows = conn.execute(
         "SELECT * FROM verses WHERE surah_number=? ORDER BY ayah_number", (surah_number,)
@@ -1200,7 +1682,8 @@ def get_surah(surah_number: int):
 
 
 @app.get("/search")
-def search_verses(q: str = Query(..., min_length=2), limit: int = Query(10, ge=1, le=50)):
+@limiter.limit("30/minute")
+def search_verses(request: Request, q: str = Query(..., min_length=2), limit: int = Query(10, ge=1, le=50)):
     conn = get_db()
     rows = conn.execute(
         "SELECT * FROM verses WHERE english_translation LIKE ? OR tags LIKE ? OR context LIKE ? LIMIT ?",
@@ -1213,21 +1696,24 @@ def search_verses(q: str = Query(..., min_length=2), limit: int = Query(10, ge=1
 # ── New content routes ────────────────────────────────────────────────────────
 
 @app.get("/hadith/by-mood")
-def get_hadith_by_mood(mood: str = Query(...)):
+@limiter.limit("60/minute")
+def get_hadith_by_mood(request: Request, mood: str = Query(...)):
     key = normalize_mood(mood)
     hadiths = HADITHS.get(key, HADITHS["default"])
     return {"mood": mood, "hadiths": hadiths}
 
 
 @app.get("/story/by-mood")
-def get_story_by_mood(mood: str = Query(...)):
+@limiter.limit("60/minute")
+def get_story_by_mood(request: Request, mood: str = Query(...)):
     key = normalize_mood(mood)
     stories = STORIES.get(key, STORIES["default"])
     return {"mood": mood, "story": random.choice(stories), "all_stories": stories}
 
 
 @app.get("/dua/by-mood")
-def get_dua_by_mood(mood: str = Query(...)):
+@limiter.limit("60/minute")
+def get_dua_by_mood(request: Request, mood: str = Query(...)):
     key = normalize_mood(mood)
     duas = DUAS.get(key, DUAS["default"])
     actions = ACTION_PLANS.get(key, ACTION_PLANS["default"])
@@ -1235,7 +1721,8 @@ def get_dua_by_mood(mood: str = Query(...)):
 
 
 @app.get("/daily-guidance")
-def get_daily_guidance():
+@limiter.limit("30/minute")
+def get_daily_guidance(request: Request):
     conn = get_db()
     verse = conn.execute("SELECT * FROM verses ORDER BY RANDOM() LIMIT 1").fetchone()
     conn.close()
@@ -1256,10 +1743,12 @@ def get_daily_guidance():
 # ── AI Chat ───────────────────────────────────────────────────────────────────
 
 class ChatRequest(BaseModel):
-    message: str
-    session_id: Optional[str] = None
-    mood: Optional[str] = None
-    start_stage: Optional[int] = None
+    message: str = Field(..., min_length=1, max_length=1000)
+    session_id: Optional[str] = Field(None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    mood: Optional[str] = Field(None, max_length=50)
+    start_stage: Optional[int] = Field(None, ge=1, le=5)
+
+# ── AI Chat ───────────────────────────────────────────────────────────────────
 
 
 SYSTEM_PROMPT = """You are Hidayah AI — a compassionate Islamic companion and spiritual guide. You speak like a caring mentor who deeply understands both Islamic wisdom and human emotions.
@@ -1390,6 +1879,8 @@ SURAH_VERSE_COUNTS = [
 ]
 
 def verse_audio_url(surah: int, ayah: int) -> str:
+    if not (1 <= surah <= 114) or not (1 <= ayah <= SURAH_VERSE_COUNTS[surah - 1]):
+        raise ValueError(f"Invalid surah/ayah: {surah}:{ayah}")
     seq = sum(SURAH_VERSE_COUNTS[:surah - 1]) + ayah
     return f"https://cdn.islamic.network/quran/audio/128/ar.alafasy/{seq}.mp3"
 
@@ -1531,15 +2022,37 @@ def build_fallback_response(message: str, mood: str, stage: int, session: dict) 
 
 
 @app.post("/chat")
-async def chat(req: ChatRequest):
-    # Initialize or retrieve session
+@limiter.limit("10/minute")
+async def chat(request: Request, req: ChatRequest, user: dict = Depends(require_user)):
+    _purge_expired_sessions()
+
+    safe_message = _sanitize_message(req.message)
+
     session_id = req.session_id or str(uuid.uuid4())
+
+    now = time.time()
     if session_id not in SESSIONS:
-        SESSIONS[session_id] = {"stage": req.start_stage or 1, "mood": req.mood or "general", "history": []}
+        SESSIONS[session_id] = {
+            "stage": req.start_stage or 1,
+            "mood": req.mood or "general",
+            "history": [],
+            "user_id": user["user_id"],
+            "created_at": now,
+            "last_accessed": now,
+        }
+    else:
+        # Enforce ownership — users can only continue their own sessions
+        existing = SESSIONS[session_id]
+        if existing.get("user_id") != user["user_id"] and user["role"] != Role.ADMIN:
+            logger.warning("authz | IDOR chat attempt user=%s on session=%s", user["user_id"], session_id)
+            raise HTTPException(403, "Session does not belong to you")
+        existing["last_accessed"] = now
 
     session = SESSIONS[session_id]
     stage = session["stage"]
     mood = req.mood or session["mood"]
+
+    logger.info("chat | session=%s stage=%d mood=%s", session_id, stage, mood)
 
     # Try Gemini first, fall back to local database response
     api_key = os.getenv("GEMINI_API_KEY")
@@ -1559,7 +2072,7 @@ async def chat(req: ChatRequest):
             full_system = SYSTEM_PROMPT + stage_hints.get(stage, "\n[CONTINUING: genuine companion]")
 
             history = session["history"][-6:]
-            history.append({"role": "user", "parts": [{"text": req.message}]})
+            history.append({"role": "user", "parts": [{"text": safe_message}]})
 
             response = client.models.generate_content(
                 model="gemini-2.0-flash-lite",
@@ -1586,9 +2099,8 @@ async def chat(req: ChatRequest):
                 supplementary["goal"] = random.choice(GOALS.get(key, GOALS["default"]))
             else:
                 key = normalize_mood(mood)
-                # Don't trigger story detection for library context injections
-                if "[Context: We just read the story of" not in req.message:
-                    content_type = detect_content_request(req.message)
+                if "[Context: We just read the story of" not in safe_message:
+                    content_type = detect_content_request(safe_message)
                     if content_type == "verse":
                         verse = get_verse_for_mood(mood)
                         if verse:
@@ -1600,15 +2112,16 @@ async def chat(req: ChatRequest):
                     elif content_type == "dua":
                         supplementary["dua"] = random.choice(DUAS.get(key, DUAS["default"]))
 
-        except Exception:
+        except Exception as e:
+            logger.error("Gemini error: %s", e)
             ai_text = None  # Fall through to local fallback
 
     # Local fallback — always works, no API needed
     if ai_text is None:
-        ai_text, supplementary = build_fallback_response(req.message, mood, stage, session)
+        ai_text, supplementary = build_fallback_response(safe_message, mood, stage, session)
 
     # Update session
-    session["history"].append({"role": "user", "parts": [{"text": req.message}]})
+    session["history"].append({"role": "user", "parts": [{"text": safe_message}]})
     session["history"].append({"role": "model", "parts": [{"text": ai_text}]})
     session["stage"] = min(stage + 1, 5)
 
@@ -1621,10 +2134,9 @@ async def chat(req: ChatRequest):
 
 
 @app.get("/session/{session_id}")
-def get_session(session_id: str):
-    if session_id not in SESSIONS:
-        raise HTTPException(404, "Session not found")
-    session = SESSIONS[session_id]
+@limiter.limit("30/minute")
+def get_session(request: Request, session_id: str, user: dict = Depends(require_user)):
+    session = _assert_session_owner(session_id, user)
     return {
         "session_id": session_id,
         "stage": session["stage"],

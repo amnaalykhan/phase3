@@ -5,7 +5,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '../utils/secureStorage';
 import { colors, spacing, radius } from '../theme';
 
 interface FastDay {
@@ -43,7 +43,8 @@ export default function FastingScreen({ navigation }: any) {
 
   async function loadFasts() {
     try {
-      const stored = await AsyncStorage.getItem('fasting_history');
+      await secureStorage.migrate('fasting_history');
+      const stored = await secureStorage.getItem('fasting_history');
       const all: FastDay[] = stored ? JSON.parse(stored) : [];
       const todayEntry = all.find(f => f.date === today) || null;
       setTodayFast(todayEntry);
@@ -53,12 +54,12 @@ export default function FastingScreen({ navigation }: any) {
 
   async function saveFast(fast: FastDay) {
     try {
-      const stored = await AsyncStorage.getItem('fasting_history');
+      const stored = await secureStorage.getItem('fasting_history');
       const all: FastDay[] = stored ? JSON.parse(stored) : [];
       const idx = all.findIndex(f => f.date === fast.date);
       if (idx >= 0) all[idx] = fast;
       else all.push(fast);
-      await AsyncStorage.setItem('fasting_history', JSON.stringify(all));
+      await secureStorage.setItem('fasting_history', JSON.stringify(all));
     } catch {}
   }
 
@@ -81,10 +82,10 @@ export default function FastingScreen({ navigation }: any) {
       {
         text: 'Yes', style: 'destructive',
         onPress: async () => {
-          const stored = await AsyncStorage.getItem('fasting_history');
+          const stored = await secureStorage.getItem('fasting_history');
           const all: FastDay[] = stored ? JSON.parse(stored) : [];
           const filtered = all.filter(f => f.date !== today);
-          await AsyncStorage.setItem('fasting_history', JSON.stringify(filtered));
+          await secureStorage.setItem('fasting_history', JSON.stringify(filtered));
           setTodayFast(null);
           loadFasts();
         },
