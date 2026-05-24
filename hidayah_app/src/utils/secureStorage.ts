@@ -11,25 +11,49 @@
  * Sensitive keys protected by this module:
  *   journal_entries, mood_history, fasting_history, recent_chats
  */
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
 const DEVICE_KEY_STORE = 'hidayah_device_enc_key';
 
 // ── Key management ────────────────────────────────────────────────────────────
+//
+// On native we keep the device key in the hardware-backed Keychain/Keystore
+// (expo-secure-store). On web that module throws — fall back to localStorage,
+// which is still origin-scoped. Web is a dev/preview channel; production
+// users get the real secure path on iOS/Android.
+
+const IS_WEB = Platform.OS === 'web';
+
+async function readKey(): Promise<string | null> {
+  if (IS_WEB) {
+    try { return typeof window !== 'undefined' ? window.localStorage.getItem(DEVICE_KEY_STORE) : null; }
+    catch { return null; }
+  }
+  try { return await SecureStore.getItemAsync(DEVICE_KEY_STORE); }
+  catch { return null; }
+}
+
+async function writeKey(key: string): Promise<void> {
+  if (IS_WEB) {
+    try { window.localStorage.setItem(DEVICE_KEY_STORE, key); } catch {}
+    return;
+  }
+  try { await SecureStore.setItemAsync(DEVICE_KEY_STORE, key); } catch {}
+}
 
 let _cachedKey: string | null = null;
 
 async function getDeviceKey(): Promise<string> {
   if (_cachedKey) return _cachedKey;
 
-  let key = await SecureStore.getItemAsync(DEVICE_KEY_STORE);
+  let key = await readKey();
   if (!key) {
-    // Generate a 32-byte random key encoded as hex
     const bytes = new Uint8Array(32);
     for (let i = 0; i < 32; i++) bytes[i] = Math.floor(Math.random() * 256);
     key = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
-    await SecureStore.setItemAsync(DEVICE_KEY_STORE, key);
+    await writeKey(key);
   }
 
   _cachedKey = key;
