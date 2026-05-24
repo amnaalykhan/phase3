@@ -35,6 +35,9 @@ import PrayerSettingsScreen from '../screens/PrayerSettingsScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import AudioSettingsScreen from '../screens/AudioSettingsScreen';
 import ZakatScreen from '../screens/ZakatScreen';
+import HadithCollectionsScreen from '../screens/HadithCollectionsScreen';
+import HadithBooksScreen from '../screens/HadithBooksScreen';
+import HadithListScreen from '../screens/HadithListScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -59,6 +62,9 @@ export type RootStackParamList = {
   Notifications: undefined;
   AudioSettings: undefined;
   Zakat: undefined;
+  HadithCollections: undefined;
+  HadithBooks: { collection: any };
+  HadithList: { collection: any; sectionId: string; sectionName: string };
   Profile: undefined;
 };
 
@@ -138,6 +144,9 @@ export default function AppNavigator() {
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="AudioSettings" component={AudioSettingsScreen} />
         <Stack.Screen name="Zakat" component={ZakatScreen} />
+        <Stack.Screen name="HadithCollections" component={HadithCollectionsScreen} />
+        <Stack.Screen name="HadithBooks" component={HadithBooksScreen} />
+        <Stack.Screen name="HadithList" component={HadithListScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>

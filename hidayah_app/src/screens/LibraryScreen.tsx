@@ -202,6 +202,18 @@ export default function LibraryScreen({ navigation }: any) {
 
           {activeTab === 'Hadith' && (
             <View style={styles.listContainer}>
+              <TouchableOpacity
+                style={styles.browseFullBtn}
+                onPress={() => navigation.navigate('HadithCollections')}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="library" size={18} color={colors.gold} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.browseFullText}>Browse full collections</Text>
+                  <Text style={styles.browseFullHint}>Bukhari, Muslim, Abu Dawud, Tirmidhi & more — ~35,000 hadiths</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.gold} />
+              </TouchableOpacity>
               {HADITHS_LIBRARY.map((h, i) => (
                 <View key={i} style={styles.hadithCard}>
                   <View style={styles.hadithTag}>
@@ -324,6 +336,14 @@ const styles = StyleSheet.create({
   arabicText: { fontSize: 18, color: colors.textArabic, textAlign: 'right', lineHeight: 32, marginBottom: 6 },
   verseTranslation: { fontSize: 12, color: colors.textSecondary, lineHeight: 18, fontStyle: 'italic' },
 
+  browseFullBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: colors.gold + '15', borderRadius: radius.md,
+    padding: spacing.md, marginBottom: spacing.md,
+    borderWidth: 1, borderColor: colors.gold + '66',
+  },
+  browseFullText: { fontSize: 14, fontWeight: '700', color: colors.gold },
+  browseFullHint: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   hadithCard: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.md,
