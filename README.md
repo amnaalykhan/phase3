@@ -51,8 +51,11 @@ EOF
 
 ### 2. Start the backend — Terminal 1
 
+> Replace `~/hidayah-ai` with wherever you cloned it. Anywhere the README
+> shows that path, use the real one on your machine.
+
 ```bash
-cd /path/to/hidayah-ai          # the repo root
+cd ~/hidayah-ai          # the repo root
 source venv/bin/activate
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -67,7 +70,7 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ### 3. Start the frontend — Terminal 2
 
 ```bash
-cd /path/to/hidayah-ai/hidayah_app
+cd ~/hidayah-ai/hidayah_app
 npx expo start
 ```
 
