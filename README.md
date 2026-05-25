@@ -31,7 +31,8 @@ cd ~/hidayah-ai
 
 # --- Backend (Python 3.9+) ---------------------------------------------
 python3 -m venv venv
-source venv/bin/activate            # Windows: venv\Scripts\activate
+source venv/bin/activate
+# On Windows use: venv\Scripts\activate
 pip install -r requirements.txt
 
 # --- Frontend (Node 18+) -----------------------------------------------
@@ -66,8 +67,12 @@ EOF
 > Replace `~/hidayah-ai` with wherever you cloned it. Anywhere the README
 > shows that path, use the real one on your machine.
 
+> **Run each command on its own line.** Don't paste inline `# comments`
+> after a command — interactive zsh doesn't treat `#` as a comment by
+> default and you'll get `cd: too many arguments`.
+
 ```bash
-cd ~/hidayah-ai          # the repo root
+cd ~/hidayah-ai
 source venv/bin/activate
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
