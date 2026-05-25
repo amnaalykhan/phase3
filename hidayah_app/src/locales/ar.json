@@ -1,0 +1,57 @@
+{
+  "tab": {
+    "home": "الرئيسية",
+    "quran": "القرآن",
+    "library": "المكتبة",
+    "prayer": "الصلاة",
+    "more": "المزيد"
+  },
+  "more": {
+    "title": "المزيد",
+    "subtitle": "الميزات والأدوات",
+    "worshipTools": "أدوات العبادة",
+    "knowledge": "العلم",
+    "dailyPractice": "الممارسات اليومية",
+    "settings": "الإعدادات",
+    "footer": "هداية · رفيقك الإسلامي"
+  },
+  "tiles": {
+    "qibla": "القبلة",
+    "mosques": "المساجد",
+    "tasbeeh": "التسبيح",
+    "duas": "الأدعية",
+    "calendar": "التقويم",
+    "names99": "أسماء الله الحسنى",
+    "hadith": "الحديث",
+    "prophets": "الأنبياء",
+    "companions": "الصحابة",
+    "seerah": "السيرة",
+    "hajjUmrah": "الحج والعمرة",
+    "fasting": "الصيام",
+    "journal": "اليوميات",
+    "bookmarks": "المحفوظات",
+    "zakat": "الزكاة",
+    "notifications": "الإشعارات",
+    "offlineAudio": "الصوت بدون اتصال",
+    "location": "الموقع",
+    "prayerSettings": "إعدادات الصلاة",
+    "reciter": "القارئ",
+    "profile": "الحساب"
+  },
+  "common": {
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "delete": "حذف",
+    "loading": "جارٍ التحميل…",
+    "search": "بحث",
+    "back": "رجوع",
+    "settings": "الإعدادات",
+    "language": "اللغة"
+  },
+  "language": {
+    "english": "الإنجليزية",
+    "arabic": "العربية",
+    "urdu": "الأردية"
+  }
+}

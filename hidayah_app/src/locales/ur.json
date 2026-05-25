@@ -1,0 +1,57 @@
+{
+  "tab": {
+    "home": "ہوم",
+    "quran": "قرآن",
+    "library": "لائبریری",
+    "prayer": "نماز",
+    "more": "مزید"
+  },
+  "more": {
+    "title": "مزید",
+    "subtitle": "خصوصیات اور ٹولز",
+    "worshipTools": "عبادت کے اوزار",
+    "knowledge": "علم",
+    "dailyPractice": "روزمرہ کے اعمال",
+    "settings": "ترتیبات",
+    "footer": "ہدایت · آپ کا اسلامی ساتھی"
+  },
+  "tiles": {
+    "qibla": "قبلہ",
+    "mosques": "مساجد",
+    "tasbeeh": "تسبیح",
+    "duas": "دعائیں",
+    "calendar": "کیلنڈر",
+    "names99": "اللہ کے 99 نام",
+    "hadith": "حدیث",
+    "prophets": "انبیاء",
+    "companions": "صحابہ",
+    "seerah": "سیرت",
+    "hajjUmrah": "حج و عمرہ",
+    "fasting": "روزہ",
+    "journal": "ڈائری",
+    "bookmarks": "بک مارکس",
+    "zakat": "زکوٰۃ",
+    "notifications": "اطلاعات",
+    "offlineAudio": "آف لائن آڈیو",
+    "location": "مقام",
+    "prayerSettings": "نماز کی ترتیبات",
+    "reciter": "قاری",
+    "profile": "پروفائل"
+  },
+  "common": {
+    "retry": "دوبارہ کوشش",
+    "cancel": "منسوخ",
+    "save": "محفوظ کریں",
+    "delete": "حذف کریں",
+    "loading": "لوڈ ہو رہا ہے…",
+    "search": "تلاش",
+    "back": "واپس",
+    "settings": "ترتیبات",
+    "language": "زبان"
+  },
+  "language": {
+    "english": "انگریزی",
+    "arabic": "عربی",
+    "urdu": "اردو"
+  }
+}

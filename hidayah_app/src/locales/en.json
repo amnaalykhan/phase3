@@ -1,0 +1,57 @@
+{
+  "tab": {
+    "home": "Home",
+    "quran": "Quran",
+    "library": "Library",
+    "prayer": "Prayer",
+    "more": "More"
+  },
+  "more": {
+    "title": "More",
+    "subtitle": "Features & tools",
+    "worshipTools": "Worship Tools",
+    "knowledge": "Knowledge",
+    "dailyPractice": "Daily Practice",
+    "settings": "Settings",
+    "footer": "Hidayah · Your Islamic companion"
+  },
+  "tiles": {
+    "qibla": "Qibla",
+    "mosques": "Mosques",
+    "tasbeeh": "Tasbeeh",
+    "duas": "Duas",
+    "calendar": "Calendar",
+    "names99": "99 Names",
+    "hadith": "Hadith",
+    "prophets": "Prophets",
+    "companions": "Companions",
+    "seerah": "Seerah",
+    "hajjUmrah": "Hajj & Umrah",
+    "fasting": "Fasting",
+    "journal": "Journal",
+    "bookmarks": "Bookmarks",
+    "zakat": "Zakat",
+    "notifications": "Notifications",
+    "offlineAudio": "Offline Audio",
+    "location": "Location",
+    "prayerSettings": "Prayer Settings",
+    "reciter": "Reciter",
+    "profile": "Profile"
+  },
+  "common": {
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "search": "Search",
+    "back": "Back",
+    "settings": "Settings",
+    "language": "Language"
+  },
+  "language": {
+    "english": "English",
+    "arabic": "Arabic",
+    "urdu": "Urdu"
+  }
+}

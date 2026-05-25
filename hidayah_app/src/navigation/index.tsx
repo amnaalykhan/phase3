@@ -39,6 +39,9 @@ import HadithCollectionsScreen from '../screens/HadithCollectionsScreen';
 import HadithBooksScreen from '../screens/HadithBooksScreen';
 import HadithListScreen from '../screens/HadithListScreen';
 import MosquesScreen from '../screens/MosquesScreen';
+import OfflineDownloadsScreen from '../screens/OfflineDownloadsScreen';
+import LanguageScreen from '../screens/LanguageScreen';
+import { t } from '../utils/i18n';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -67,6 +70,8 @@ export type RootStackParamList = {
   HadithBooks: { collection: any };
   HadithList: { collection: any; sectionId: string; sectionName: string };
   Mosques: undefined;
+  OfflineDownloads: undefined;
+  Language: undefined;
   Profile: undefined;
 };
 
@@ -111,11 +116,11 @@ function TabNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="Quran" component={QuranScreen} options={{ tabBarLabel: 'Quran' }} />
-      <Tab.Screen name="Library" component={LibraryScreen} options={{ tabBarLabel: 'Library' }} />
-      <Tab.Screen name="Prayer" component={PrayerScreen} options={{ tabBarLabel: 'Prayer' }} />
-      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarLabel: 'More' }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: t('tab.home') }} />
+      <Tab.Screen name="Quran" component={QuranScreen} options={{ tabBarLabel: t('tab.quran') }} />
+      <Tab.Screen name="Library" component={LibraryScreen} options={{ tabBarLabel: t('tab.library') }} />
+      <Tab.Screen name="Prayer" component={PrayerScreen} options={{ tabBarLabel: t('tab.prayer') }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarLabel: t('tab.more') }} />
     </Tab.Navigator>
   );
 }
@@ -150,6 +155,8 @@ export default function AppNavigator() {
         <Stack.Screen name="HadithBooks" component={HadithBooksScreen} />
         <Stack.Screen name="HadithList" component={HadithListScreen} />
         <Stack.Screen name="Mosques" component={MosquesScreen} />
+        <Stack.Screen name="OfflineDownloads" component={OfflineDownloadsScreen} />
+        <Stack.Screen name="Language" component={LanguageScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>

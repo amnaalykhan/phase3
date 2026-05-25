@@ -4,7 +4,12 @@ import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Audio } from 'expo-av';
+import { initI18n } from './src/utils/i18n';
 import AppNavigator from './src/navigation';
+
+// Kick off locale detection once at module load — non-blocking so we
+// don't slow first render. Components read translated strings lazily.
+initI18n();
 
 // On web, force the html/body/#root chain to a real height so child
 // ScrollViews can compute an `overflow: auto` viewport. Without this,

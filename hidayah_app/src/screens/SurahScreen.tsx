@@ -14,6 +14,9 @@ import { BASE_URL } from '../api';
 import { buildAyahAudioUrl, RECITERS, Reciter } from '../data/reciters';
 import { getAudioSettings, getSelectedReciter, saveAudioSettings } from '../utils/audioSettings';
 import WordByWordSheet from '../components/WordByWordSheet';
+import AyahWords from '../components/AyahWords';
+import { fetchTimedAudio, activeWordIndex, TimedSegment } from '../utils/timedAudio';
+import { isAyahCached, localAyahPath } from '../utils/offlineAudio';
 
 interface Verse {
   ayah_number: number;
@@ -35,6 +38,10 @@ export default function SurahScreen({ route, navigation }: any) {
   const [reciter, setReciter] = useState<Reciter>(RECITERS[0]);
   const [showReciterPicker, setShowReciterPicker] = useState(false);
   const [wordsForAyah, setWordsForAyah] = useState<Verse | null>(null);
+  // Sync-highlighted recitation state — which word of which ayah is "live"
+  const [activeWord, setActiveWord] = useState<{ ayah: number; index: number } | null>(null);
+  const segmentsRef = useRef<TimedSegment[]>([]);
+  const tickRef = useRef<any>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
   const webAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -116,6 +123,9 @@ export default function SurahScreen({ route, navigation }: any) {
         soundRef.current = null;
       }
     } catch {}
+    if (tickRef.current) { clearInterval(tickRef.current); tickRef.current = null; }
+    segmentsRef.current = [];
+    setActiveWord(null);
     setPlayingAyah(null);
   }
 
@@ -126,25 +136,49 @@ export default function SurahScreen({ route, navigation }: any) {
     }
     await stopAudio();
     setPlayingAyah(verse.ayah_number);
-    // Use the selected reciter's URL instead of the backend's default audio_url.
-    const url = buildAyahAudioUrl(reciter, surah.n, verse.ayah_number);
+
+    // 1) Prefer locally-cached file (offline mode) — instant + works offline.
+    // 2) Else use quran.com word-timed file (gives us sync highlighting).
+    // 3) Else fall back to plain everyayah.com URL.
+    let url: string | null = null;
+    const cached = await isAyahCached(reciter.id, surah.n, verse.ayah_number);
+    if (cached) url = localAyahPath(reciter.id, surah.n, verse.ayah_number);
+    const timed = url ? null : await fetchTimedAudio(reciter.id, surah.n, verse.ayah_number);
+    if (!url) url = timed?.audioUrl || buildAyahAudioUrl(reciter, surah.n, verse.ayah_number);
+    segmentsRef.current = timed?.segments || [];
+
     try {
       if (Platform.OS === 'web') {
         const audio = new window.Audio(url);
         webAudioRef.current = audio;
-        audio.onended = () => setPlayingAyah(null);
-        audio.onerror = () => setPlayingAyah(null);
+        audio.onended = () => stopAudio();
+        audio.onerror = () => stopAudio();
         await audio.play();
+        if (segmentsRef.current.length) {
+          tickRef.current = setInterval(() => {
+            const posMs = (audio.currentTime || 0) * 1000;
+            const idx = activeWordIndex(segmentsRef.current, posMs);
+            setActiveWord(idx >= 0 ? { ayah: verse.ayah_number, index: idx } : null);
+          }, 80);
+        }
       } else {
-        const { sound } = await Audio.Sound.createAsync({ uri: url });
+        const { sound } = await Audio.Sound.createAsync(
+          { uri: url },
+          { progressUpdateIntervalMillis: 80 },
+        );
         soundRef.current = sound;
         sound.setOnPlaybackStatusUpdate((status: any) => {
-          if (status.didJustFinish) setPlayingAyah(null);
+          if (!status.isLoaded) return;
+          if (status.didJustFinish) { stopAudio(); return; }
+          if (segmentsRef.current.length) {
+            const idx = activeWordIndex(segmentsRef.current, status.positionMillis || 0);
+            setActiveWord(idx >= 0 ? { ayah: verse.ayah_number, index: idx } : null);
+          }
         });
         await sound.playAsync();
       }
     } catch {
-      setPlayingAyah(null);
+      stopAudio();
     }
   }
 
@@ -188,7 +222,11 @@ export default function SurahScreen({ route, navigation }: any) {
             </TouchableOpacity>
           </View>
         </View>
-        <Text style={[styles.arabicText, { fontSize }]}>{item.arabic_text}</Text>
+        <AyahWords
+          arabicText={item.arabic_text}
+          fontSize={fontSize}
+          activeIndex={activeWord?.ayah === item.ayah_number ? activeWord.index : -1}
+        />
         <Text style={styles.translationText}>{item.english_translation}</Text>
       </View>
     );

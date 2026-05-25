@@ -6,58 +6,61 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radius } from '../theme';
+import { t } from '../utils/i18n';
 
 interface Tile {
-  label: string;
+  labelKey: string;     // i18n key under "tiles"
   icon: string;
   screen: string;
   color: string;
 }
 
 interface Section {
-  title: string;
+  titleKey: string;     // i18n key under "more"
   tiles: Tile[];
 }
 
 const SECTIONS: Section[] = [
   {
-    title: 'Worship Tools',
+    titleKey: 'more.worshipTools',
     tiles: [
-      { label: 'Qibla',     icon: '🧭', screen: 'Qibla',         color: '#4AE87A' },
-      { label: 'Mosques',   icon: '🕌', screen: 'Mosques',       color: '#4A7FA5' },
-      { label: 'Tasbeeh',   icon: '📿', screen: 'Tasbeeh',       color: '#5AE8C9' },
-      { label: 'Duas',      icon: '🤲', screen: 'Duas',          color: '#E8D85A' },
-      { label: 'Calendar',  icon: '📅', screen: 'HijriCalendar', color: '#5A9BE8' },
+      { labelKey: 'tiles.qibla',    icon: '🧭', screen: 'Qibla',         color: '#4AE87A' },
+      { labelKey: 'tiles.mosques',  icon: '🕌', screen: 'Mosques',       color: '#4A7FA5' },
+      { labelKey: 'tiles.tasbeeh',  icon: '📿', screen: 'Tasbeeh',       color: '#5AE8C9' },
+      { labelKey: 'tiles.duas',     icon: '🤲', screen: 'Duas',          color: '#E8D85A' },
+      { labelKey: 'tiles.calendar', icon: '📅', screen: 'HijriCalendar', color: '#5A9BE8' },
     ],
   },
   {
-    title: 'Knowledge',
+    titleKey: 'more.knowledge',
     tiles: [
-      { label: '99 Names',   icon: '✨', screen: 'Names',             color: '#C9A84C' },
-      { label: 'Hadith',     icon: '📜', screen: 'HadithCollections', color: '#4AE87A' },
-      { label: 'Prophets',   icon: '🌟', screen: 'Prophets',          color: '#E8895A' },
-      { label: 'Companions', icon: '👥', screen: 'Companions',        color: '#8B5AE8' },
-      { label: 'Seerah',     icon: '📖', screen: 'Seerah',            color: '#5A9BE8' },
-      { label: 'Hajj & Umrah', icon: '🕋', screen: 'Hajj',            color: '#4A7FA5' },
+      { labelKey: 'tiles.names99',    icon: '✨', screen: 'Names',             color: '#C9A84C' },
+      { labelKey: 'tiles.hadith',     icon: '📜', screen: 'HadithCollections', color: '#4AE87A' },
+      { labelKey: 'tiles.prophets',   icon: '🌟', screen: 'Prophets',          color: '#E8895A' },
+      { labelKey: 'tiles.companions', icon: '👥', screen: 'Companions',        color: '#8B5AE8' },
+      { labelKey: 'tiles.seerah',     icon: '📖', screen: 'Seerah',            color: '#5A9BE8' },
+      { labelKey: 'tiles.hajjUmrah',  icon: '🕋', screen: 'Hajj',              color: '#4A7FA5' },
     ],
   },
   {
-    title: 'Daily Practice',
+    titleKey: 'more.dailyPractice',
     tiles: [
-      { label: 'Fasting',   icon: '🌙', screen: 'Fasting',   color: '#C9A84C' },
-      { label: 'Journal',   icon: '📝', screen: 'Journal',   color: '#4AE87A' },
-      { label: 'Bookmarks', icon: '🔖', screen: 'Bookmarks', color: '#E85A8B' },
-      { label: 'Zakat',     icon: '💰', screen: 'Zakat',     color: '#E8D85A' },
+      { labelKey: 'tiles.fasting',   icon: '🌙', screen: 'Fasting',   color: '#C9A84C' },
+      { labelKey: 'tiles.journal',   icon: '📝', screen: 'Journal',   color: '#4AE87A' },
+      { labelKey: 'tiles.bookmarks', icon: '🔖', screen: 'Bookmarks', color: '#E85A8B' },
+      { labelKey: 'tiles.zakat',     icon: '💰', screen: 'Zakat',     color: '#E8D85A' },
     ],
   },
   {
-    title: 'Settings',
+    titleKey: 'more.settings',
     tiles: [
-      { label: 'Notifications',   icon: '🔔', screen: 'Notifications',   color: '#E8895A' },
-      { label: 'Reciter',         icon: '🎙️', screen: 'AudioSettings',   color: '#5AE8C9' },
-      { label: 'Location',        icon: '📍', screen: 'Location',        color: '#5AE8C9' },
-      { label: 'Prayer Settings', icon: '⚙️', screen: 'PrayerSettings',  color: '#A8C4B0' },
-      { label: 'Profile',         icon: '👤', screen: 'Profile',         color: '#8B5AE8' },
+      { labelKey: 'tiles.notifications',   icon: '🔔', screen: 'Notifications',    color: '#E8895A' },
+      { labelKey: 'tiles.offlineAudio',    icon: '⬇️', screen: 'OfflineDownloads', color: '#4AE87A' },
+      { labelKey: 'tiles.reciter',         icon: '🎙️', screen: 'AudioSettings',   color: '#5AE8C9' },
+      { labelKey: 'tiles.location',        icon: '📍', screen: 'Location',         color: '#5AE8C9' },
+      { labelKey: 'tiles.prayerSettings',  icon: '⚙️', screen: 'PrayerSettings',   color: '#A8C4B0' },
+      { labelKey: 'common.language',       icon: '🌐', screen: 'Language',         color: '#5A9BE8' },
+      { labelKey: 'tiles.profile',         icon: '👤', screen: 'Profile',          color: '#8B5AE8' },
     ],
   },
 ];
@@ -67,18 +70,18 @@ export default function MoreScreen({ navigation }: any) {
     <LinearGradient colors={['#0A1F12', '#0D2818']} style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>More</Text>
-          <Text style={styles.headerSub}>Features & tools</Text>
+          <Text style={styles.headerTitle}>{t('more.title')}</Text>
+          <Text style={styles.headerSub}>{t('more.subtitle')}</Text>
         </View>
 
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {SECTIONS.map(section => (
-            <View key={section.title} style={styles.sectionWrap}>
-              <Text style={styles.sectionTitle}>{section.title}</Text>
+            <View key={section.titleKey} style={styles.sectionWrap}>
+              <Text style={styles.sectionTitle}>{t(section.titleKey)}</Text>
               <View style={styles.grid}>
                 {section.tiles.map(tile => (
                   <TouchableOpacity
-                    key={tile.label}
+                    key={tile.labelKey}
                     style={styles.tile}
                     onPress={() => navigation.navigate(tile.screen)}
                     activeOpacity={0.8}
@@ -86,14 +89,14 @@ export default function MoreScreen({ navigation }: any) {
                     <View style={[styles.iconBox, { backgroundColor: tile.color + '22', borderColor: tile.color + '55' }]}>
                       <Text style={styles.icon}>{tile.icon}</Text>
                     </View>
-                    <Text style={styles.tileLabel}>{tile.label}</Text>
+                    <Text style={styles.tileLabel}>{t(tile.labelKey)}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
           ))}
 
-          <Text style={styles.footer}>Hidayah · Your Islamic companion</Text>
+          <Text style={styles.footer}>{t('more.footer')}</Text>
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
