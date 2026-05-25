@@ -16,6 +16,7 @@ import { getAudioSettings, getSelectedReciter, saveAudioSettings } from '../util
 import WordByWordSheet from '../components/WordByWordSheet';
 import AyahWords from '../components/AyahWords';
 import { fetchTimedAudio, activeWordIndex, TimedSegment } from '../utils/timedAudio';
+import { ayahHasSeparableBismillah, stripBismillah, BISMILLAH_DISPLAY } from '../utils/bismillah';
 import { isAyahCached, localAyahPath } from '../utils/offlineAudio';
 
 interface Verse {
@@ -222,11 +223,28 @@ export default function SurahScreen({ route, navigation }: any) {
             </TouchableOpacity>
           </View>
         </View>
-        <AyahWords
-          arabicText={item.arabic_text}
-          fontSize={fontSize}
-          activeIndex={activeWord?.ayah === item.ayah_number ? activeWord.index : -1}
-        />
+        {/* For most surah-openers the audio file skips Bismillah —
+            render it as its own line and pass the trimmed text to the
+            word-by-word highlighter so word indices stay aligned with
+            the audio segments. */}
+        {ayahHasSeparableBismillah(surah.n, item.ayah_number, item.arabic_text) ? (
+          <>
+            <Text style={[styles.bismillahLine, { fontSize: Math.round(fontSize * 0.95) }]}>
+              {BISMILLAH_DISPLAY}
+            </Text>
+            <AyahWords
+              arabicText={stripBismillah(item.arabic_text)}
+              fontSize={fontSize}
+              activeIndex={activeWord?.ayah === item.ayah_number ? activeWord.index : -1}
+            />
+          </>
+        ) : (
+          <AyahWords
+            arabicText={item.arabic_text}
+            fontSize={fontSize}
+            activeIndex={activeWord?.ayah === item.ayah_number ? activeWord.index : -1}
+          />
+        )}
         <Text style={styles.translationText}>{item.english_translation}</Text>
       </View>
     );
@@ -407,6 +425,15 @@ const styles = StyleSheet.create({
   },
   infoText: { fontSize: 12, color: colors.textSecondary },
   bismillah: { fontSize: 22, color: colors.textArabic, textAlign: 'center' },
+  bismillahLine: {
+    color: colors.gold,
+    textAlign: 'center',
+    fontWeight: '500',
+    marginBottom: 10,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.gold + '33',
+  },
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: colors.bgCard, marginHorizontal: spacing.md,
