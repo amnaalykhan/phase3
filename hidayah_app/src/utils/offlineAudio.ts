@@ -6,7 +6,13 @@
 // back to the network URL.
 
 import { Platform } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+// SDK 54+ moved the classic file API (documentDirectory, downloadAsync,
+// getInfoAsync, makeDirectoryAsync, deleteAsync) into the
+// `expo-file-system/legacy` subpath. The main module now exports a new
+// class-based File / Directory / Paths API instead. Importing the
+// legacy module keeps this util working without a rewrite. The new API
+// can come later if we need streaming downloads.
+import * as FileSystem from 'expo-file-system/legacy';
 import { buildAyahAudioUrl, Reciter, RECITERS } from '../data/reciters';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -26,9 +32,7 @@ export const SURAH_AYAH_COUNTS = [
 function pad(n: number, w: number) { return n.toString().padStart(w, '0'); }
 
 function root(): string | null {
-  // Use FileSystem.Paths if available (SDK 53+ unified API), else the legacy field.
-  const docDir = (FileSystem as any).documentDirectory
-    || (FileSystem as any).Paths?.document?.uri;
+  const docDir = FileSystem.documentDirectory;
   if (!docDir) return null;
   return docDir.endsWith('/') ? `${docDir}${SUB}` : `${docDir}/${SUB}`;
 }

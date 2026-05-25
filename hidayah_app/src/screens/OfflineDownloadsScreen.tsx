@@ -120,6 +120,18 @@ export default function OfflineDownloadsScreen({ navigation }: any) {
           </View>
         </View>
 
+        {Platform.OS === 'web' && (
+          <View style={styles.webNotice}>
+            <Text style={styles.webNoticeIcon}>📱</Text>
+            <Text style={styles.webNoticeText}>
+              Offline downloads write to your device's filesystem — that's only
+              possible in the iOS / Android app. Open Hidayah in Expo Go on your
+              phone (or an installed build) and the download buttons will work.
+              Streaming audio still works fine here on the web.
+            </Text>
+          </View>
+        )}
+
         {/* Reciter selector */}
         <View style={styles.reciterRow}>
           {RECITERS.map(r => (
@@ -214,6 +226,14 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   headerSub: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  webNotice: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
+    backgroundColor: colors.gold + '15', borderRadius: radius.md,
+    padding: spacing.md, marginHorizontal: spacing.md, marginBottom: spacing.sm,
+    borderWidth: 1, borderColor: colors.gold + '55',
+  },
+  webNoticeIcon: { fontSize: 22 },
+  webNoticeText: { flex: 1, fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   reciterRow: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 6,
     paddingHorizontal: spacing.md, marginBottom: spacing.sm,
