@@ -53,10 +53,18 @@ export async function fetchTimedAudio(
 
     const audioUrl = af.url.startsWith('http') ? af.url : `${AUDIO_CDN}${af.url}`;
     const rawSegs: any[][] = af.segments || [];
+    // quran.com returns timestamps as numbers for some reciters
+    // (Alafasy) and as strings for others (Sudais: "50", "980"), so
+    // coerce uniformly. Previously the string-typed values silently
+    // became 0, so highlighting never matched for Sudais.
+    const toMs = (v: any): number => {
+      const n = typeof v === 'number' ? v : parseInt(String(v), 10);
+      return Number.isFinite(n) ? n : 0;
+    };
     const segments: TimedSegment[] = rawSegs.map((seg, i) => ({
       wordIndex: i,
-      startMs: typeof seg[2] === 'number' ? seg[2] : 0,
-      endMs:   typeof seg[3] === 'number' ? seg[3] : 0,
+      startMs: toMs(seg[2]),
+      endMs:   toMs(seg[3]),
     }));
 
     const result: TimedAyah = { audioUrl, segments };
